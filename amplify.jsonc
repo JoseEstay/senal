@@ -1,0 +1,10 @@
+{
+  // Amplify Gen 3 lee este archivo (no amplify.yml, que es de Gen 2).
+  // Sitio estático: no hay package.json ni build, así que install y build no hacen nada.
+  "name": "senal-reto-4",
+  "deploy": {
+    "install": "true",
+    "build": "true",
+    "output_directory": "."
+  }
+}

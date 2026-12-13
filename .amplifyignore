@@ -1,0 +1,6 @@
+backend/
+serve.py
+README.md
+CREDITOS.md
+amplify.yml
+.git/
