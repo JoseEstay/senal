@@ -1,0 +1,288 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>SEÑAL — juego de terror con copiloto de IA</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%23000'/%3E%3Ccircle cx='16' cy='16' r='5' fill='%23c0392b'/%3E%3C/svg%3E" />
+<style>
+  :root {
+    --rojo: #c0392b;
+    --hueso: #d8c98a;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    width: 100%; height: 100%; overflow: hidden;
+    background: #000; color: #e8e6e1;
+    font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+    cursor: default;
+  }
+  #scene { display: block; width: 100%; height: 100%; }
+  .hidden { display: none !important; }
+
+  /* ---------- Pantalla de inicio ---------- */
+  #start {
+    position: fixed; inset: 0; z-index: 40;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    gap: 1.6rem; text-align: center; padding: 2rem;
+    background: radial-gradient(ellipse at center, #0d0d12 0%, #000 70%);
+  }
+  #start h1 {
+    font-size: clamp(2.6rem, 9vw, 5.5rem); letter-spacing: 0.55rem;
+    font-weight: 400; color: #e8e6e1;
+    text-shadow: 0 0 28px rgba(192,57,43,0.45);
+  }
+  #start .sub { color: #8a8a95; max-width: 34rem; line-height: 1.75; font-size: 0.9rem; }
+  #start .sub strong { color: var(--hueso); font-weight: 400; }
+  #start-btn {
+    margin-top: 0.6rem; padding: 1rem 2.6rem;
+    background: transparent; color: #e8e6e1;
+    border: 1px solid #44444e; border-radius: 2px;
+    font-family: inherit; font-size: 0.95rem; letter-spacing: 0.22rem;
+    cursor: pointer; transition: all 0.25s;
+  }
+  #start-btn:hover { background: var(--rojo); border-color: var(--rojo); letter-spacing: 0.34rem; }
+  #mode { font-size: 0.68rem; letter-spacing: 0.18rem; color: #8a8a95; }
+  .keys { font-size: 0.72rem; color: #5a5a64; letter-spacing: 0.1rem; }
+
+  /* ---------- HUD ---------- */
+  #hud { position: fixed; inset: 0; z-index: 20; pointer-events: none; }
+  #crosshair {
+    position: absolute; top: 50%; left: 50%; width: 3px; height: 3px;
+    transform: translate(-50%, -50%); border-radius: 50%;
+    background: rgba(216,201,138,0.55);
+  }
+  #stats {
+    position: absolute; left: 1.6rem; bottom: 1.5rem;
+    display: flex; flex-direction: column; gap: 0.55rem;
+    font-size: 0.74rem; letter-spacing: 0.13rem; color: #9b9ba5;
+  }
+  #stats .row { display: flex; align-items: center; gap: 0.7rem; }
+  #fuses { color: var(--hueso); font-size: 0.95rem; }
+  #battery {
+    width: 110px; height: 4px; background: #1e1e24; border: 1px solid #2d2d36;
+  }
+  #battery-fill { height: 100%; width: 100%; background: var(--hueso); transition: width 0.3s linear; }
+
+  /* ---------- Radio ---------- */
+  #radio {
+    position: absolute; left: 50%; bottom: 10%;
+    transform: translateX(-50%);
+    width: min(46rem, 86vw); padding: 1rem 1.3rem;
+    background: rgba(8,8,11,0.82);
+    border-left: 2px solid #44444e;
+    backdrop-filter: blur(3px);
+  }
+  #radio[data-intent="amenazar"] { border-left-color: var(--rojo); }
+  #radio[data-intent="entidad"] {
+    border-left-color: var(--rojo); border-left-width: 3px;
+    background: rgba(26,4,4,0.9);
+  }
+  #radio[data-intent="entidad"] #radio-text {
+    color: #e8c4c0; letter-spacing: 0.06rem;
+    animation: corrupto 2.4s steps(1) infinite;
+  }
+  #radio[data-intent="entidad"] #radio-tag { color: var(--rojo); }
+  /* El texto se corrompe: la señal no es limpia porque la voz no es la tuya */
+  @keyframes corrupto {
+    0%, 86%  { text-shadow: none; transform: translateX(0); }
+    88%      { text-shadow: -2px 0 var(--rojo), 2px 0 #00b4d8; transform: translateX(1px); }
+    91%      { text-shadow: 2px 0 var(--rojo), -2px 0 #00b4d8; transform: translateX(-1px); }
+    94%      { text-shadow: none; transform: translateX(0); }
+    96%      { text-shadow: -1px 0 var(--rojo), 1px 0 #00b4d8; }
+    100%     { text-shadow: none; }
+  }
+  #radio-tag {
+    font-size: 0.6rem; letter-spacing: 0.3rem; color: #6a6a75; display: block; margin-bottom: 0.45rem;
+  }
+  #radio-text { font-size: 0.98rem; line-height: 1.6; color: #d6d4cf; }
+  #radio-text::after { content: '_'; opacity: 0.55; }
+
+  #hint {
+    position: absolute; left: 50%; bottom: 26%; transform: translateX(-50%);
+    font-size: 0.74rem; letter-spacing: 0.16rem; color: #8a8a95;
+    background: rgba(0,0,0,0.5); padding: 0.5rem 1rem;
+  }
+
+  /* ---------- Capa de efectos ----------
+     Todo esto va por encima del canvas. No cuesta GPU 3D: son overlays.
+     JS solo mueve --gaze (0 a 1) y añade clases. */
+
+  /* Grano de película: siempre presente, casi imperceptible */
+  #grain {
+    position: fixed; inset: -50%; z-index: 12; pointer-events: none;
+    opacity: 0.05;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3'/%3E%3C/filter%3E%3Crect width='180' height='180' filter='url(%23n)'/%3E%3C/svg%3E");
+    animation: grain 0.7s steps(5) infinite;
+  }
+  @keyframes grain {
+    0%   { transform: translate(0, 0); }
+    20%  { transform: translate(-1.5%, 1%); }
+    40%  { transform: translate(1%, -1.5%); }
+    60%  { transform: translate(-1%, -1%); }
+    80%  { transform: translate(1.5%, 1.5%); }
+    100% { transform: translate(0, 0); }
+  }
+
+  /* Aberración cromática: crece con la presión de la mirada */
+  #aberr {
+    position: fixed; inset: 0; z-index: 13; pointer-events: none;
+    mix-blend-mode: screen; opacity: calc(var(--gaze, 0) * 0.42);
+  }
+  #aberr::before, #aberr::after { content: ''; position: absolute; inset: 0; }
+  #aberr::before {
+    background: radial-gradient(ellipse at 47% 50%, transparent 68%, rgba(255,0,32,0.45) 100%);
+  }
+  #aberr::after {
+    background: radial-gradient(ellipse at 53% 50%, transparent 68%, rgba(0,190,255,0.34) 100%);
+  }
+
+  /* Interferencia de vídeo: solo cuando habla la entidad */
+  #scan {
+    position: fixed; inset: 0; z-index: 14; pointer-events: none;
+    opacity: 0; transition: opacity 0.3s;
+    background: repeating-linear-gradient(0deg,
+      rgba(0,0,0,0.55) 0 1px, transparent 1px 3px);
+  }
+  #scan::after {
+    content: ''; position: absolute; left: 0; right: 0; height: 14%;
+    background: linear-gradient(180deg, transparent, rgba(255,60,40,0.14), transparent);
+    animation: sweep 2.6s linear infinite;
+  }
+  @keyframes sweep { from { top: -15%; } to { top: 100%; } }
+  body.entidad #scan { opacity: 0.48; }
+
+  /* Sacudida de cámara en la embestida */
+  #scene.shake { animation: shake 0.5s cubic-bezier(.36,.07,.19,.97); }
+  @keyframes shake {
+    10%, 90% { transform: translate(-3px, 1px); }
+    20%, 80% { transform: translate(5px, -2px); }
+    30%, 50%, 70% { transform: translate(-7px, 2px); }
+    40%, 60% { transform: translate(7px, -1px); }
+  }
+
+  /* Fogonazo al morir */
+  #flash {
+    position: fixed; inset: 0; z-index: 44; pointer-events: none;
+    background: #70100a; opacity: 0;
+  }
+  #flash.on { animation: flashout 1.2s ease-out forwards; }
+  @keyframes flashout {
+    0%   { opacity: 0.85; }
+    100% { opacity: 0; }
+  }
+
+  /* ---------- Viñeteado de tensión ---------- */
+  #vignette {
+    position: fixed; inset: 0; z-index: 15; pointer-events: none; opacity: 0;
+    background: radial-gradient(ellipse at center, transparent 32%, rgba(80,0,0,0.75) 100%);
+    transition: opacity 0.4s;
+  }
+
+  /* ---------- Fin de partida ---------- */
+  #over {
+    position: fixed; inset: 0; z-index: 45;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    gap: 1.4rem; background: rgba(0,0,0,0.93); text-align: center; padding: 2rem;
+  }
+  #over-title { font-size: clamp(2rem, 7vw, 4rem); letter-spacing: 0.4rem; font-weight: 400; }
+  #over-text { color: #8a8a95; font-size: 0.85rem; letter-spacing: 0.1rem; }
+  #over-btn {
+    margin-top: 0.8rem; padding: 0.9rem 2.2rem; background: transparent; color: #e8e6e1;
+    border: 1px solid #44444e; font-family: inherit; font-size: 0.85rem;
+    letter-spacing: 0.2rem; cursor: pointer; transition: all 0.25s;
+  }
+  #over-btn:hover { background: #1a1a20; letter-spacing: 0.3rem; }
+
+  #mobile-warning {
+    position: fixed; inset: 0; z-index: 60; background: #000;
+    display: flex; align-items: center; justify-content: center;
+    padding: 2rem; text-align: center; line-height: 1.9; color: #9b9ba5; font-size: 0.9rem;
+  }
+  #webgl-warning {
+    position: fixed; inset: 0; z-index: 60; background: #000;
+    display: flex; align-items: center; justify-content: center; padding: 2rem;
+    color: #9b9ba5; font-size: 0.86rem; line-height: 1.85;
+  }
+  #webgl-warning > div { max-width: 42rem; }
+  #webgl-warning h2 {
+    color: var(--rojo); font-weight: 400; font-size: 1.3rem;
+    letter-spacing: 0.2rem; margin-bottom: 1.2rem;
+  }
+  #webgl-warning ul { margin: 1.2rem 0 0 1.2rem; display: flex; flex-direction: column; gap: 0.8rem; }
+  #webgl-warning code { color: var(--hueso); }
+  #webgl-warning strong { color: #d6d4cf; font-weight: 400; }
+</style>
+
+<script type="importmap">
+{
+  "imports": {
+    "three": "https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.js"
+  }
+}
+</script>
+</head>
+<body>
+
+<canvas id="scene"></canvas>
+
+<div id="grain"></div>
+<div id="aberr"></div>
+<div id="scan"></div>
+<div id="vignette"></div>
+<div id="flash"></div>
+
+<div id="hud" class="hidden">
+  <div id="crosshair"></div>
+  <div id="stats">
+    <div class="row"><span>FUSIBLES</span><span id="fuses">0 / 8</span></div>
+    <div class="row"><span>LINTERNA</span><div id="battery"><div id="battery-fill"></div></div></div>
+  </div>
+  <div id="radio" class="hidden">
+    <span id="radio-tag">RADIO</span>
+    <span id="radio-text"></span>
+  </div>
+  <div id="hint" class="hidden"></div>
+</div>
+
+<div id="start">
+  <h1>SEÑAL</h1>
+  <p class="sub">
+    Despiertas bajo tierra. Una voz en la radio dice que puede sacarte:
+    ocho fusibles y te abre la salida.<br /><br />
+    <strong>La voz miente.</strong> Cada vez más.
+  </p>
+  <button id="start-btn">PONTE LOS AUDÍFONOS · ENTRAR</button>
+  <p class="keys">WASD moverse · SHIFT correr · F linterna · E recoger · ESC soltar el ratón</p>
+  <p id="mode">COPILOTO: LOCAL</p>
+</div>
+
+<div id="over" class="hidden">
+  <h2 id="over-title">TE ALCANZÓ</h2>
+  <p id="over-text"></p>
+  <button id="over-btn">Volver a intentarlo</button>
+</div>
+
+<div id="mobile-warning" class="hidden">
+  Este juego necesita teclado y ratón.<br />Ábrelo en un computador.
+</div>
+
+<div id="webgl-warning" class="hidden">
+  <div>
+    <h2>Tu navegador tiene WebGL desactivado</h2>
+    <p>
+      Este juego necesita aceleración por hardware para dibujar el 3D.
+      Actívala y vuelve a cargar:
+    </p>
+    <ul>
+      <li><strong>Chrome / Brave / Edge</strong> — Configuración → Sistema → <em>Usar aceleración de gráficos cuando esté disponible</em>, y reinicia el navegador.</li>
+      <li>Si sigue sin funcionar, abre <code>chrome://flags</code> (o <code>brave://flags</code>), busca <em>Override software rendering list</em> y ponlo en <strong>Enabled</strong>.</li>
+      <li><strong>Firefox</strong> — <code>about:config</code> → <code>webgl.disabled</code> en <strong>false</strong>.</li>
+      <li>Para ver el diagnóstico completo: <code>chrome://gpu</code> o <code>about:support</code>.</li>
+    </ul>
+  </div>
+</div>
+
+<script type="module" src="./js/main.js"></script>
+</body>
+</html>
