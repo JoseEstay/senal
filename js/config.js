@@ -1,10 +1,11 @@
 // Configuración central del juego.
-// Cambia COPILOT_ENDPOINT por la URL de tu API Gateway cuando despliegues el Lambda.
-// Si queda vacío, el copiloto funciona 100% local (modo offline) y el juego es jugable igual.
+// COPILOT_ENDPOINT apunta a la HTTP API (senal-api) -> Lambda senal-copiloto -> Bedrock + Polly.
+// Es una URL pública, no un secreto: las credenciales viven en el rol de IAM.
+// Si se deja vacío, el copiloto funciona 100% local y el juego es jugable igual.
 
 export const CONFIG = {
   // --- Backend del copiloto (AWS) ---
-  COPILOT_ENDPOINT: '', // ej: 'https://abc123.execute-api.us-east-2.amazonaws.com/default/senal-copiloto'
+  COPILOT_ENDPOINT: 'https://11d1g5oed0.execute-api.us-east-2.amazonaws.com/',
   COPILOT_TIMEOUT_MS: 4000,
 
   // --- Mundo ---

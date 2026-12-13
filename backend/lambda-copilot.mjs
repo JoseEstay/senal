@@ -3,7 +3,7 @@
 // Runtime: Node.js 20.x (el SDK de AWS v3 ya viene incluido)
 // Variables de entorno:
 //   MODEL_ID    por defecto 'amazon.nova-lite-v1:0'
-//   POLLY_VOICE  por defecto 'Enrique'  (es-ES, motor estándar)
+//   POLLY_VOICE  por defecto 'Miguel'   (es-US, motor estándar)
 //   POLLY_ENGINE por defecto 'standard' (Ohio no tiene neural)
 //   POLLY_SAMPLE_RATE por defecto '8000' (calidad radio)
 //   USE_POLLY   'true' | 'false'       (apágalo si quieres respuestas más rápidas)
@@ -22,7 +22,7 @@ const REGION = process.env.AWS_REGION || 'us-east-2';   // Ohio: la región del 
 const MODEL_ID = process.env.MODEL_ID || 'amazon.nova-lite-v1:0';
 // us-east-2 (Ohio) NO tiene motor neural: solo estándar. Si despliegas en
 // us-east-1 puedes poner POLLY_ENGINE=neural y una voz neural como Sergio.
-const POLLY_VOICE = process.env.POLLY_VOICE || 'Enrique';
+const POLLY_VOICE = process.env.POLLY_VOICE || 'Miguel';
 const POLLY_ENGINE = process.env.POLLY_ENGINE || 'standard';
 // 8000 Hz es calidad telefónica: suena a radio de verdad, y pesa la mitad.
 const POLLY_HZ = process.env.POLLY_SAMPLE_RATE || '8000';
@@ -75,7 +75,53 @@ const TOOL_CONFIG = {
   toolChoice: { tool: { name: 'responder' } },
 };
 
-const RESPALDO = { intencion: 'guiar', linea: 'La señal se corta... aguanta.', confianza: 0.2 };
+// RESPALDO VIVO.
+// Si Bedrock no contesta (cuenta nueva sin verificar, cuota en 0, caída),
+// el copiloto NO se queda mudo ni repite una sola frase: genera la línea con
+// el mismo motor de reglas que usa el juego en local, aprovechando el estado
+// real del nivel. Polly le sigue poniendo voz, así que la cadena
+// API Gateway -> Lambda -> Polly se mantiene entera.
+const FRASES = {
+  guiar: [
+    (d) => `El siguiente fusible está ${d}. Muévete.`,
+    (d) => `Lectura estable. Tómalo ${d}.`,
+    (d) => `Confía en mí: ${d}. No te detengas.`,
+    (d) => `Lo tengo en el mapa. Está ${d}.`,
+  ],
+  mentir: [
+    (d) => `Despejado ${d}. Puedes ir tranquilo.`,
+    (d) => `El fusible está ${d}. Estoy seguro.`,
+    (d) => `No hay nada ${d}. Lo acabo de revisar.`,
+    (d) => `Ve ${d}. Yo te aviso si algo cambia.`,
+  ],
+  amenazar: [
+    () => 'Te dije que confiaras en mí.',
+    () => 'Deja de correr. Te está escuchando.',
+    () => '¿Por qué miras hacia atrás? Todavía no.',
+    () => 'No eres el primero que me pide ayuda aquí.',
+    (d, e) => (e.bateria < 0.4 ? 'Tu luz se apaga. La mía no.' : 'Quedan menos pasillos de los que crees.'),
+  ],
+};
+
+function respaldoVivo(estado = {}) {
+  const d = estado.direccion_objetivo || 'cerca de ti';
+  const engano = Math.max(0, Math.min(1, Number(estado.nivel_engano) || 0));
+  const persigue = !!estado.enemigo_persiguiendo;
+  const cerca = Number(estado.distancia_enemigo) < 7;
+
+  let intencion = 'guiar';
+  if (persigue || cerca) intencion = 'amenazar';
+  else if (Math.random() < engano) intencion = 'mentir';
+
+  const pool = FRASES[intencion];
+  const linea = pool[Math.floor(Math.random() * pool.length)](d, estado);
+  return {
+    intencion,
+    linea,
+    confianza: intencion === 'mentir' ? 0.9 : 0.55,
+    motor: 'reglas',
+  };
+}
 
 function sanear(texto) {
   if (typeof texto !== 'string') return null;
@@ -114,7 +160,7 @@ async function sintetizar(texto) {
     // Región sin motor neural, o voz que no existe en ese motor: reintentamos
     // en estándar con una voz que existe en todas las regiones.
     console.warn('Polly con', POLLY_ENGINE, POLLY_VOICE, 'falló; reintento estándar:', err.name);
-    return await pedir('standard', 'Enrique');
+    return await pedir('standard', 'Miguel');
   }
 }
 
@@ -150,7 +196,8 @@ export const handler = async (event) => {
     console.error('Bedrock falló:', err);
   }
 
-  if (!respuesta) respuesta = RESPALDO;
+  if (!respuesta) respuesta = respaldoVivo(estado);
+  else respuesta.motor = 'bedrock';
 
   if (USE_POLLY) {
     try {

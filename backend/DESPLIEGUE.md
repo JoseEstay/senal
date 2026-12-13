@@ -114,14 +114,14 @@ Clase 4: serverless, se paga solo por el tiempo de ejecución.
 | Clave | Valor |
 |---|---|
 | `MODEL_ID` | `amazon.nova-lite-v1:0` |
-| `POLLY_VOICE` | `Enrique` |
+| `POLLY_VOICE` | `Miguel` |
 | `POLLY_ENGINE` | `standard` |
 | `POLLY_SAMPLE_RATE` | `8000` |
 | `USE_POLLY` | `true` |
 
 > **Ohio no tiene el motor neural de Polly.** En la consola de Polly en
 > us-east-2 verás *Neural*, *Long-Form* y *Generativo* en gris: solo
-> *Estándar* está disponible. Por eso la voz es `Enrique` (es-ES estándar) y
+> *Estándar* está disponible. Por eso la voz es `Miguel` (es-US estándar) y
 > no `Sergio`, que es neural. El Lambda además reintenta en estándar si el
 > motor configurado falla, así que no se rompe aunque te equivoques.
 >
@@ -252,8 +252,21 @@ Tabla de la clase 7, que es la que vas a necesitar.
 | `ValidationException: invalid model identifier` | el ID está mal escrito | `amazon.nova-lite-v1:0`, sin espacios |
 | **503** en la primera llamada | el modelo se está activando | espera un par de minutos y reintenta |
 | `ThrottlingException: Too many requests` **con uso 0** | cuenta nueva con la cuota de Bedrock en 0 | ver abajo |
+| **Error 400 · `Operation not allowed`** | bloqueo antifraude de cuenta nueva en el plano de datos de Bedrock | ver abajo — **no se arregla desde la consola** |
 
-### El caso de la cuota en 0
+### Cuenta nueva bloqueada: cuota en 0 u `Operation not allowed`
+
+Son **el mismo problema con dos caras**. AWS restringe el plano de datos de
+Bedrock en cuentas recién creadas hasta terminar una verificación interna.
+Según el momento, verás:
+
+- `ThrottlingException: Too many requests` con uso cero, o
+- **Error 400 · `Operation not allowed`** en el Workbench o vía SDK
+
+Lo delata que falla **incluso como usuario root y en la consola**, y que el
+contador de tokens queda en `– in / – out`: la petición nunca llegó al modelo.
+No es tu rol de IAM, no es la región y no es el acceso al modelo: Nova Lite no
+tiene formulario. **No se arregla desde la consola.** Solo soporte lo levanta.
 
 Es el que más despista, porque el mensaje dice que hiciste demasiadas
 peticiones cuando no has hecho ninguna.
@@ -266,14 +279,17 @@ peticiones cuando no has hecho ninguna.
 Entonces abre un caso de soporte — es gratis. **Support Center** →
 *Create case* → *Account and billing*:
 
-> **Subject:** Amazon Bedrock quotas set to 0 on new account
+> **Subject:** New account blocked on Amazon Bedrock data plane (us-east-2)
 >
-> Hello, I'm a student taking an AWS bootcamp. Every Amazon Bedrock call
-> returns "ThrottlingException: Too many requests", even though my usage is
-> zero. In Service Quotas, the on-demand inference quotas show 0 in us-east-2
-> (model amazon.nova-lite-v1:0). Could you please complete the account
-> verification for Amazon Bedrock, or set these quotas to the default values?
-> Usage is very low: a few requests per class. Thank you.
+> Hello, I'm a student taking an AWS bootcamp and I need Amazon Bedrock for a
+> hackathon submission. Every inference attempt fails, including from the
+> Bedrock console Workbench, with "Error 400 - Operation not allowed"
+> (ValidationException). Region: us-east-2. Model: amazon.nova-lite-v1:0. My
+> usage is zero and the token counter never increments, so the request does not
+> reach the model. This looks like the new-account restriction on the Bedrock
+> data plane rather than an IAM or model-access issue. Could you please complete
+> the account verification for Amazon Bedrock and enable inference? Expected
+> usage is very low: a few requests per minute. Thank you.
 
 No hace falta poner el ID de la cuenta, y **nunca** pongas claves en un caso de
 soporte.
