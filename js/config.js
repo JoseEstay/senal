@@ -72,13 +72,16 @@ export const CONFIG = {
   TP_PRIMERO: 50,          // segundos antes de que pueda pasar por primera vez
   TP_ESPERA_MIN: 70,       // espera mínima entre apariciones
   TP_ESPERA_MAX: 140,
-  TP_CARA_DIST: 2.7,       // a cuántos metros de tu cara aparece
-  TP_CARA_TIEMPO: 1.15,    // cuánto se queda ahí antes de irse
-  TP_LEJOS_MIN: 13,        // dónde reaparece antes de marcharse
-  TP_LEJOS_MAX: 24,
-  TP_RETIRADA: 7,          // segundos en que se aleja ignorándote: así se va de verdad
-  TP_MORTAL: 3,            // en qué aparición te mata sin aviso
-  TP_LETAL_TIEMPO: 0.35,   // el instante de cara llena antes de morir
+  TP_CARA_DIST: 1.7,       // a cuántos metros de tu cara aparece: llena la pantalla
+  TP_CARA_TIEMPO: 0.8,     // cuánto dura el PUM antes de volver a su sitio
+  TP_RETIRADA: 7,          // segundos que te ignora tras volver: así se va de verdad
+  TP_MORTAL: 3,            // en qué encuentro deja de perdonarte y te caza
+
+  // --- La cacería (el tercer encuentro) ---
+  CAZA_SPEED: 5.4,         // SPEED_RUN es 5.0: corriendo pierdes 0,4 m/s por segundo.
+                           // Escapas en recta un rato; cada giro se lo regalas.
+  CAZA_HABLA_MIN: 4,       // cada cuánto te habla mientras te persigue
+  CAZA_HABLA_MAX: 7.5,
 
   // --- Mirada ---
   GAZE_ANGLE: Math.PI / 4.5,  // cuánto cuenta como "lo estás mirando"

@@ -59,8 +59,11 @@ export class Enemy {
     this.tpTimer = CONFIG.TP_PRIMERO;
     this.aparicionTimer = 0;
     this.acabaDeAparecer = false;
-    this.apariciones = 0;     // a la tercera, mata
+    this.apariciones = 0;     // a la tercera, deja de perdonarte
     this.letal = false;
+    this.posPrevia = null;    // dónde estaba antes del PUM: ahí vuelve
+    this.cazando = false;     // la cacería final: ya no se va nunca
+    this.acabaDeCazar = false;
     this.retirada = 0;        // mientras se retira, te ignora
     this.twitchTimer = 1 + rng() * 3;
     this.twitchX = 0;
@@ -207,8 +210,7 @@ export class Enemy {
    */
   _teleportarACara(player, audio) {
     const fX = -Math.sin(player.yaw), fZ = -Math.cos(player.yaw);
-    // La tercera aparece encima, no delante: no hay espacio para reaccionar
-    const d = this.letal ? CONFIG.ENEMY_CATCH + 0.35 : CONFIG.TP_CARA_DIST;
+    const d = CONFIG.TP_CARA_DIST;
     // No la encajamos al centro de la celda: su posición es libre, solo su
     // pathfinding usa la grilla. Así queda de verdad a 2,7 m de tu cara.
     const px = player.pos.x + fX * d, pz = player.pos.z + fZ * d;
@@ -223,59 +225,52 @@ export class Enemy {
     }
     // Si acaba encima del jugador no sirve... salvo que sea la mortal
     const sep = Math.hypot(w.x - player.pos.x, w.z - player.pos.z);
-    if (!this.letal && sep < CONFIG.ENEMY_CATCH + 0.8) return false;
+    if (sep < CONFIG.ENEMY_CATCH + 0.4) return false;
 
+    // De aquí salió: aquí vuelve cuando termine el PUM.
+    this.posPrevia = { x: this.pos.x, z: this.pos.z };
     this.pos.set(w.x, 0, w.z);
     this.mesh.position.set(w.x, 0, w.z);
     this.state = STATE.APARICION;
-    this.aparicionTimer = this.letal ? CONFIG.TP_LETAL_TIEMPO : CONFIG.TP_CARA_TIEMPO;
+    this.aparicionTimer = CONFIG.TP_CARA_TIEMPO;
     this.path = [];
     this.gazeTimer = 0;
     if (audio) { audio.posEntidad(w.x, 1.6, w.z); audio.grito(); }
     return true;
   }
 
-  /** Se va lejos, pero a un sitio desde donde la puedas ver mirándote. */
-  _teleportarLejos(player, audio) {
-    const candidatas = [];
-    for (let z = 1; z < this.grid.length - 1; z++) {
-      for (let x = 1; x < this.grid.length - 1; x++) {
-        if (isWall(this.grid, x, z)) continue;
-        const w = cellToWorld(x, z);
-        const dist = Math.hypot(w.x - player.pos.x, w.z - player.pos.z);
-        if (dist < CONFIG.TP_LEJOS_MIN || dist > CONFIG.TP_LEJOS_MAX) continue;
-        // Que haya línea de visión: la gracia es que la veas observándote
-        if (!hasLineOfSight(this.grid, w.x, w.z, player.pos.x, player.pos.z)) continue;
-        candidatas.push(w);
-      }
+  /**
+   * Vuelve de un salto a donde estaba antes del PUM. Sin caminar: si la ves
+   * marcharse, no se esfumó. Puedes girarte y encontrarla ahí parada.
+   */
+  _volverAPosicion(player, audio) {
+    const p = this.posPrevia;
+    this.posPrevia = null;
+    if (p) {
+      this.pos.set(p.x, 0, p.z);
+      this.mesh.position.set(p.x, 0, p.z);
+      if (audio) audio.posEntidad(p.x, 1.6, p.z);
     }
-    if (!candidatas.length) { this.state = STATE.PATROL; return; }
-    const w = candidatas[Math.floor(this.rng() * candidatas.length)];
-    this.pos.set(w.x, 0, w.z);
-    this.mesh.position.set(w.x, 0, w.z);
-    // Se va de verdad: patrulla y te ignora un rato. Si quedara acechando,
-    // como la estás mirando volvería a acercarse y nunca se iría.
+    // Te ignora un rato: si quedara acechando, como la estás mirando volvería
+    // a acercarse y el susto no habría terminado nunca.
     this.state = STATE.PATROL;
     this.path = [];
     this.gazeTimer = 0;
     this.retirada = CONFIG.TP_RETIRADA;
-    const lejos = this._celdaMasLejana(player);
-    if (lejos) this._setTarget(lejos.x, lejos.z);
-    if (audio) audio.posEntidad(w.x, 1.6, w.z);
   }
 
-  /** Celda libre más lejos del jugador: hacia ahí se retira. */
-  _celdaMasLejana(player) {
-    let best = null, bestD = -1;
-    for (let z = 1; z < this.grid.length - 1; z++) {
-      for (let x = 1; x < this.grid.length - 1; x++) {
-        if (isWall(this.grid, x, z)) continue;
-        const w = cellToWorld(x, z);
-        const d = Math.hypot(w.x - player.pos.x, w.z - player.pos.z);
-        if (d > bestD) { bestD = d; best = { x, z }; }
-      }
-    }
-    return best;
+  /**
+   * El tercer encuentro. No se va: se queda y te caza. Más rápida que tú,
+   * sin paciencia que agotar y sin volver a patrullar nunca.
+   */
+  _empezarCaza(audio) {
+    this.cazando = true;
+    this.acabaDeCazar = true;
+    this.posPrevia = null;
+    this.retirada = 0;
+    this.state = STATE.CHASE;
+    this.path = [];
+    if (audio) audio.grito();
   }
 
   /** 0..1 — cuánto se ha hartado de que la mires. Alimenta el audio y la viñeta. */
@@ -306,6 +301,7 @@ export class Enemy {
     this.watched = watched;
     this.justStartedStalk = false;
     this.acabaDeAparecer = false;
+    this.acabaDeCazar = false;
 
     // --- Aparición en curso: congela todo lo demás ---
     if (this.state === STATE.APARICION) {
@@ -322,17 +318,17 @@ export class Enemy {
         audio.setDread(this.distanceTo(player.pos), true);
       }
       if (this.aparicionTimer <= 0) {
-        if (this.letal) return true;   // la tercera: te mata ahí mismo
-        this._teleportarLejos(player, audio);
+        if (this.letal) this._empezarCaza(audio);
+        else this._volverAPosicion(player, audio);
       }
-      return false;   // en las dos primeras NO te atrapa
+      return false;   // durante el PUM nunca te atrapa: el susto no mata
     }
 
     // --- ¿Toca aparecer? ---
     this.tpTimer -= dt;
     const tranquila = this.state === STATE.PATROL || this.state === STATE.LOST
                    || this.state === STATE.INVESTIGATE;
-    if (CONFIG.TP_ACTIVO && this.tpTimer <= 0 && tranquila && !sees && this.retirada <= 0) {
+    if (CONFIG.TP_ACTIVO && !this.cazando && this.tpTimer <= 0 && tranquila && !sees && this.retirada <= 0) {
       this.tpTimer = CONFIG.TP_ESPERA_MIN + this.rng() * (CONFIG.TP_ESPERA_MAX - CONFIG.TP_ESPERA_MIN);
       this.letal = (this.apariciones + 1) >= CONFIG.TP_MORTAL;
       if (this._teleportarACara(player, audio)) {
@@ -344,7 +340,7 @@ export class Enemy {
     }
 
     // --- Retirada: se aleja y te ignora, aunque la mires ---
-    if (this.retirada > 0) {
+    if (this.retirada > 0 && !this.cazando) {
       this.retirada -= dt;
       this.state = STATE.PATROL;
       if (!this.path.length || this.pathIndex >= this.path.length) {
@@ -358,7 +354,14 @@ export class Enemy {
     else this.gazeTimer = Math.max(0, this.gazeTimer - dt * (CONFIG.GAZE_PATIENCE / CONFIG.GAZE_RECOVER));
 
     // --- Embestida en curso: manda sobre todo lo demás ---
-    if (this.lungeTimer > 0) {
+    // La cacería va primero: ni se arrastra si la miras, ni te pierde, ni se
+    // cansa. Encabeza la cadena y el resto del update la mueve como a un
+    // CHASE normal, solo que con CAZA_SPEED.
+    if (this.cazando) {
+      this.state = STATE.CHASE;
+      this.patience = CONFIG.ENEMY_LOSE_PATIENCE;
+      this.lastSeen = { x: player.pos.x, z: player.pos.z };
+    } else if (this.lungeTimer > 0) {
       this.lungeTimer -= dt;
       this.state = STATE.LUNGE;
       if (this.lungeTimer <= 0) this.gazeTimer = 0;
@@ -410,11 +413,26 @@ export class Enemy {
 
     // --- Velocidad según el estado ---
     let speed = CONFIG.ENEMY_SPEED_PATROL;
-    if (this.state === STATE.STALK) speed = CONFIG.ENEMY_SPEED_STALK;
+    if (this.cazando && this.state !== STATE.LUNGE) speed = CONFIG.CAZA_SPEED;
+    else if (this.state === STATE.STALK) speed = CONFIG.ENEMY_SPEED_STALK;
     else if (this.state === STATE.CHASE) speed = CONFIG.ENEMY_SPEED_CHASE;
     else if (this.state === STATE.LUNGE) speed = CONFIG.ENEMY_SPEED_LUNGE;
 
-    if (this.path.length && this.pathIndex < this.path.length) {
+    // --- Remate directo ---
+    // La ruta lleva al CENTRO de tu celda, y una celda mide 4 m. Si solo
+    // sigue la ruta, llega al centro, se queda a metro y medio de ti y ahí
+    // se planta para siempre. Cerca y con visión, va a por ti, no a la celda.
+    const dJugador = this.distanceTo(player.pos);
+    const remate = (this.cazando || this.state === STATE.CHASE || this.state === STATE.LUNGE)
+                && dJugador < CONFIG.CELL * 1.6
+                && hasLineOfSight(this.grid, this.pos.x, this.pos.z, player.pos.x, player.pos.z);
+
+    if (remate) {
+      const dx = player.pos.x - this.pos.x, dz = player.pos.z - this.pos.z;
+      const d = Math.hypot(dx, dz) || 1;
+      this.pos.x += (dx / d) * speed * dt;
+      this.pos.z += (dz / d) * speed * dt;
+    } else if (this.path.length && this.pathIndex < this.path.length) {
       const [tx, tz] = this.path[this.pathIndex];
       const w = cellToWorld(tx, tz);
       const dx = w.x - this.pos.x, dz = w.z - this.pos.z;

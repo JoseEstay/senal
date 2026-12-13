@@ -290,6 +290,24 @@ class Game {
       this._entityCd = 20;
     }
 
+    // Empieza la cacería: el patrón se rompe y ella lo anuncia
+    if (this.enemy.acabaDeCazar) {
+      this.ui.shake();
+      this.ui.flash();
+      this.copilot.hablaLaEntidadCaza();
+      this._cazaCd = CONFIG.CAZA_HABLA_MIN;
+    }
+
+    // Y te sigue hablando mientras corres
+    if (this.enemy.cazando) {
+      this._cazaCd = (this._cazaCd || 0) - dt;
+      if (this._cazaCd <= 0 && !this.copilot.hablando) {
+        this._cazaCd = CONFIG.CAZA_HABLA_MIN
+                     + Math.random() * (CONFIG.CAZA_HABLA_MAX - CONFIG.CAZA_HABLA_MIN);
+        this.copilot.hablaLaEntidadCaza();
+      }
+    }
+
     // La embestida sacude la cámara, una sola vez al arrancar
     if (this.enemy.state === STATE.LUNGE && this._prevState !== STATE.LUNGE) this.ui.shake();
     this._prevState = this.enemy.state;

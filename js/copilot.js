@@ -61,6 +61,21 @@ const ENTIDAD = [
   (e) => (e.mas_quieto_que_estuvo > 6 ? 'Te quedaste quieto antes. Te vi.' : 'No dejas de moverte.'),
 ];
 
+// Lo que dice MIENTRAS TE CAZA. No negocia ni amenaza en abstracto: narra lo
+// que estás haciendo, para que sepas que te ve todo el rato y correr no sirva.
+const CAZA = [
+  () => 'Corre. Me gusta cuando corren.',
+  () => 'Ya no me voy a ir.',
+  () => 'Te di dos oportunidades.',
+  () => 'Estoy detrás de ti. Siempre estuve.',
+  () => 'No mires atrás. Peor para ti.',
+  (e) => (e.bateria < 0.4 ? 'Tu luz se apaga. Falta poco.' : 'Esa linterna me dice dónde estás.'),
+  (e) => (e.fusibles_recogidos > 0 ? `Suelta los ${e.fusibles_recogidos}. No vas a usarlos.` : 'No tienes nada. Ni siquiera tiempo.'),
+  (e) => (e.salida_abierta ? 'La salida está abierta. No vas a llegar.' : 'No hay salida todavía. Lo sabes.'),
+  (e) => (e.ya_pasaste_por_aqui ? 'Ya corriste por aquí. Te estoy esperando más adelante.' : 'Este pasillo no va a ninguna parte.'),
+  (e) => (e.muertes > 0 ? 'Otra vez. Siempre acabas aquí.' : 'La primera vez siempre es la más corta.'),
+];
+
 const EVENTOS = {
   inicio: () => `Estás despierto. Hay ${CONFIG.TOTAL_FUSIBLES} fusibles en este nivel. Tráelos y abro la salida.`,
   fusible: [
@@ -274,6 +289,18 @@ export class Copilot {
     this.game.ui.radio(linea, 'entidad');
     this.game.audio.speak(linea, () => { this.hablando = false; },
       { pitch: 0.1, rate: 0.72, static: 0.11 });
+  }
+
+  /** Habla mientras te persigue: la misma voz grave, pero sin pausa larga. */
+  hablaLaEntidadCaza() {
+    const estado = this.construirEstado();
+    const linea = sanear(elegir(CAZA, this.rng)(estado));
+    if (!linea) return;
+    this.hablando = true;
+    this.cooldown = Math.max(this.cooldown, 5);
+    this.game.ui.radio(linea, 'entidad');
+    this.game.audio.speak(linea, () => { this.hablando = false; },
+      { pitch: 0.1, rate: 0.82, static: 0.16 });
   }
 
   evento(nombre) {
