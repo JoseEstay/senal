@@ -2,14 +2,17 @@
 
 Juego de terror psicológico en primera persona, en el navegador, con un copiloto de IA que te guía por radio **y te miente cada vez más**.
 
-Hackathon AWS desde Cero · Código Facilito · diciembre 2026
-Reto: **Videojuegos** (con copiloto inteligente sobre Amazon Bedrock)
+**Hackathon AWS desde Cero** · Código Facilito · diciembre 2026
+Retos: **1 · Copilotos inteligentes** + **4 · Videojuegos**
+
+- **Demo en línea:** `PENDIENTE — pega aquí la URL de Amplify`
+- **Repositorio:** https://github.com/JoseEstay/senal
 
 ---
 
 ## Qué es
 
-Despiertas en un nivel subterráneo. Una voz en la radio dice que puede sacarte: reúne cinco fusibles y te abre la salida. La voz ve el estado real del mapa — dónde estás, dónde está el fusible más cercano, dónde está la cosa que te busca.
+Despiertas en un nivel subterráneo. Una voz en la radio dice que puede sacarte: reúne **ocho fusibles** y te abre la salida. La voz ve el estado real del mapa — dónde estás, dónde está el fusible más cercano, dónde está la cosa que te busca.
 
 Y a medida que avanzas, empieza a mentir. Al principio una de cada siete veces. Al final, siete de cada diez. La mentira más cruel es mandarte justo hacia el enemigo, porque sabe exactamente dónde está.
 
@@ -21,98 +24,63 @@ La entidad no te persigue. Te observa.
 
 > **Mientras la miras, se arrastra. En cuanto apartas la vista, corre.**
 
-Eso deja al jugador atrapado entre dos miedos. No puedes mirarla para siempre: se harta y embiste. No puedes dejar de mirarla: se te echa encima. Un agudo va creciendo mientras la observas y sus ojos pasan de rojo apagado a blanco incandescente — ése es el único aviso de que está a punto de saltar.
+Eso deja al jugador atrapado entre dos miedos. No puedes mirarla para siempre: se harta y embiste. No puedes dejar de mirarla: se te echa encima. Sus ojos pasan de rojo apagado a blanco incandescente mientras la observas — ése es el único aviso de que está a punto de saltar.
 
-Y cuando te tiene delante, **secuestra tu radio**. Otra voz, más grave y más lenta, el canal deja de identificarse, y lo que dice sale del estado real de la partida: cuántas veces moriste, cuántos fusibles llevas, cuánta batería te queda, hacia dónde está lo que buscas.
+### Las tres apariciones
 
-Ahí está el nudo del juego: dos voces en el mismo canal, una que miente para perderte y otra que dice la verdad para aterrarte.
+Cuando llevas un rato tranquilo y no la ves, **se teletransporta delante de tu cara**. Se queda un segundo, y se va lejos.
 
----
+La segunda vez, igual.
 
-## Cómo lo ejecuto ahora mismo
+La tercera te mata sin aviso.
 
-El juego **funciona sin AWS**. Trae un copiloto local que ya miente, para que puedas jugarlo en cinco segundos:
+El jugador no sabe que son tres. Solo aprende que esa calma significa algo.
 
-```bash
-cd hackaton-aws
-python3 -m http.server 8000
-# abre http://localhost:8000
-```
+### Las dos voces
 
-> Hace falta un servidor: el juego usa módulos ES y abrirlo con `file://` los bloquea.
-> Alternativa: `npx serve .`
+Cuando te tiene delante, **secuestra tu radio**. Otra voz, más grave y más lenta, el canal deja de identificarse, y lo que dice sale del estado real de la partida: cuántas veces moriste, cuántos fusibles llevas, cuánta batería te queda, si estás dando vueltas, si ya pasaste por ahí.
 
-Controles: **WASD** moverse · **Shift** correr · **F** linterna · **E** recoger · **Esc** soltar el ratón.
+Ahí está el nudo: dos voces en el mismo canal, una que miente para perderte y otra que dice la verdad para aterrarte.
 
 ---
 
-## Cómo conecto AWS
+## Los retos que resuelve
 
-### 1. Lambda
+**Reto 1 · Copilotos inteligentes.** El copiloto no es un chatbot pegado al juego: recibe el estado real del nivel (posición, ruta al objetivo, distancia y dirección del enemigo, batería, muertes, patrón de movimiento) y decide en cada llamada si **guiar, mentir o amenazar**. Su salida es un esquema fijo validado, no prosa libre.
 
-- Runtime **Node.js 20.x**, handler `lambda-copilot.handler`
-- Sube `backend/lambda-copilot.mjs` (renómbralo a `index.mjs` o ajusta el handler)
-- Timeout **15 s**, memoria **512 MB**
-- Permisos: adjunta `backend/iam-policy.json` al rol de ejecución
-- Variables de entorno:
-
-| Variable      | Valor sugerido          |
-| ------------- | ----------------------- |
-| `MODEL_ID`    | `amazon.nova-lite-v1:0` |
-| `POLLY_VOICE` | `Sergio`                |
-| `USE_POLLY`   | `true`                  |
-
-> **Antes de probar:** entra a la consola de Bedrock → _Model access_ y habilita el modelo. Si no lo haces, cada llamada devuelve `AccessDeniedException`.
-> En algunas regiones el modelo exige un _inference profile_: usa el id con prefijo `us.` (por ejemplo `us.amazon.nova-lite-v1:0`).
-
-### 2. Exponerlo
-
-Lo más rápido es una **Function URL** (Lambda → Configuration → Function URL, auth `NONE`). Para la presentación queda mejor un **API Gateway HTTP API** con una ruta `POST /copiloto`, porque es un servicio más que nombras en la arquitectura.
-
-El Lambda ya responde los `OPTIONS` y manda cabeceras CORS.
-
-### 3. Enchufarlo al juego
-
-En `js/config.js`:
-
-```js
-COPILOT_ENDPOINT: 'https://xxxx.execute-api.us-east-1.amazonaws.com/copiloto',
-```
-
-Recarga. La pantalla de inicio debe decir `COPILOTO: AWS BEDROCK` en verde.
-
-### 4. Publicar
-
-```bash
-# Amplify Hosting: arrastra la carpeta, o conecta el repo de GitHub
-# No hay build: es un sitio estático
-```
+**Reto 4 · Videojuegos.** Juego 3D completo en el navegador, con inicio y final, generación de nivel por semilla, IA de enemigo con máquina de estados, audio posicional y pathfinding.
 
 ---
 
 ## Arquitectura
 
 ```
-Navegador (Three.js + WebGL)
+Navegador (Three.js + WebGL)  ──  servido por AWS Amplify Hosting
    │  estado del nivel en JSON
    ▼
-API Gateway  ──►  Lambda  ──►  Bedrock   (decide: guiar / mentir / amenazar)
-                     │
-                     └──────►  Polly     (voz de radio, mp3 en base64)
+API Gateway (HTTP API)  ──►  Lambda  ──►  Bedrock   guiar / mentir / amenazar
+                                │
+                                └──►  Polly     voz de radio, MP3 en base64
    ▲
-   │  { intencion, linea, confianza, audio }
-Navegador  ──►  reproduce la voz y muestra el subtítulo
+   │  { intencion, linea, confianza, motor, audio }
+Navegador  ──►  reproduce la voz y escribe el subtítulo
 ```
 
-| Servicio            | Papel                                                                     |
-| ------------------- | ------------------------------------------------------------------------- |
-| **Bedrock**         | El cerebro del copiloto. Recibe el estado real y decide si ayuda o engaña |
-| **Polly**           | La voz. Neural, es-ES                                                     |
-| **Lambda**          | Orquesta y aísla las credenciales del navegador                           |
-| **API Gateway**     | Expone el endpoint con CORS                                               |
-| **Amplify Hosting** | Sirve el juego, HTTPS incluido                                            |
-| **S3 + CloudFront** | _(opcional)_ caché del audio por hash de frase                            |
-| **DynamoDB**        | _(opcional)_ notas que los jugadores se dejan entre partidas              |
+| Servicio | Papel | Recurso |
+|---|---|---|
+| **Amplify Hosting** | Sirve el juego, HTTPS incluido | `senal-reto-4` |
+| **API Gateway** | Expone el endpoint público | HTTP API `senal-api` |
+| **Lambda** | Orquesta y aísla las credenciales | `senal-copiloto` · Node 20 · arm64 |
+| **Bedrock** | El cerebro del copiloto | `amazon.nova-lite-v1:0` |
+| **Polly** | La voz | `Miguel`, es-US, motor estándar, 8000 Hz |
+| **IAM** | Permisos mínimos, sin llaves en el código | rol `senal-copiloto-rol` |
+| **CloudWatch** | Logs de la función | `/aws/lambda/senal-copiloto` |
+
+Región: **us-east-2 (Ohio)**.
+
+### Por qué los 8000 Hz
+
+Es calidad telefónica, a propósito. La ficción es una radio, y el motor estándar de Polly suena más plano que el neural. Para una IA que va a traicionarte, una voz cálida sería un error.
 
 ### Por qué la salida es estructurada
 
@@ -122,84 +90,130 @@ El Lambda no deja que el modelo escriba prosa libre: usa `toolConfig` de la API 
 { "intencion": "mentir", "linea": "...", "confianza": 0.9 }
 ```
 
-Si aun así vuelve algo inesperado, el cliente lo valida, lo sanea y cae a una frase enlatada. Nunca se rompe en pantalla.
+Si vuelve algo inesperado, el cliente lo valida, lo sanea y lo recorta. Nunca se rompe en pantalla.
 
-Lo mismo con las caídas: si Bedrock tarda más de 4 segundos o falla, el juego usa el copiloto local sin que se note un salto. Si Polly falla, habla el sintetizador del navegador.
+### Tres niveles de degradación
+
+El juego nunca se queda mudo:
+
+1. **Bedrock responde** → línea generada por el modelo. El campo `motor` dice `bedrock`.
+2. **Bedrock falla** → el Lambda genera la línea con un motor de reglas que usa el mismo estado, y **Polly le sigue poniendo voz**. El campo `motor` dice `reglas`.
+3. **El endpoint no responde o tarda más de 4 s** → copiloto local en el navegador, con la voz del sintetizador. El juego es jugable sin AWS.
+
+## Estado del despliegue
+
+La cadena **API Gateway → Lambda → Polly está desplegada y funcionando**.
+
+Bedrock está pendiente de la verificación de cuenta nueva de AWS: la cuenta devuelve `Operation not allowed` a nivel de plano de datos, incluso desde la consola. Hay un caso de soporte abierto. Mientras tanto el copiloto corre en el nivel 2 de la lista de arriba — miente igual, con voz de Polly. En cuanto AWS habilite la cuenta, el Lambda pasa a usar Bedrock solo, sin cambiar una línea.
+
+---
+
+## Cómo ejecutarlo
+
+```bash
+git clone https://github.com/JoseEstay/senal.git
+cd senal
+python3 serve.py          # http://localhost:8000
+```
+
+> Hace falta un servidor: el juego usa módulos ES y `file://` los bloquea.
+> `serve.py` sirve sin caché, para que los cambios se vean al recargar.
+
+Controles: **WASD** moverse · **Shift** correr · **F** linterna · **E** recoger · **Esc** soltar el ratón.
+
+Para jugar sin AWS, deja `COPILOT_ENDPOINT` vacío en `js/config.js`.
+
+## Cómo reproducir el despliegue
+
+El paso a paso manual está en [`backend/DESPLIEGUE.md`](backend/DESPLIEGUE.md), y el orden recomendado en [`backend/ORDEN-DESPLIEGUE-AWS.pdf`](backend/ORDEN-DESPLIEGUE-AWS.pdf).
+
+Para hacerlo de una vez, con el rol de IAM ya creado:
+
+```bash
+bash backend/desplegar.sh
+```
+
+Crea la Lambda y la HTTP API, y te imprime el endpoint para pegar en `js/config.js`.
+
+También hay un prompt listo para un agente de IA en [`backend/PROMPT-AGENT-TOOLKIT.md`](backend/PROMPT-AGENT-TOOLKIT.md).
 
 ---
 
 ## Estructura
 
 ```
-hackaton-aws/
-├── index.html              Pantallas, HUD y estilos
+senal/
+├── index.html              Pantallas, HUD, estilos y capa de efectos CSS
+├── amplify.yml             Sitio estático: sin build
+├── serve.py                Servidor local sin caché
+├── CREDITOS.md             Atribución del audio de terceros
 ├── js/
-│   ├── config.js           ⬅ toca aquí para conectar AWS y ajustar dificultad
+│   ├── config.js           ⬅ endpoint de AWS y toda la dificultad
 │   ├── main.js             Bucle principal y estados del juego
-│   ├── world.js            Laberinto con semilla, BFS, línea de visión, geometría
-│   ├── player.js           Movimiento, colisiones, linterna, ruido
-│   ├── enemy.js            Máquina de estados: patrulla/investiga/persigue/pierde
+│   ├── world.js            Generación por zonas, BFS, línea de visión, geometría
+│   ├── player.js           Movimiento, colisiones, linterna, ruido por superficie
+│   ├── enemy.js            Máquina de estados y teletransporte
 │   ├── copilot.js          El copiloto y su motor de engaño
-│   ├── audio.js            Audio procedural, cero archivos
+│   ├── audio.js            31 muestras + síntesis de respaldo, audio posicional
 │   └── ui.js               HUD, radio, pantallas
 ├── assets/
-│   ├── entidad.png         Sprite de la criatura (RGBA, fondo transparente)
-│   └── entidad-emisivo.png Mapa de emisión: solo lo naranja brilla
+│   ├── entidad.png         Sprite de la criatura (RGBA)
+│   ├── entidad-emisivo.png Mapa de emisión: solo lo cálido brilla
+│   └── audio/              31 MP3: ambiente, entidad, pasos, gotas
 └── backend/
-    ├── lambda-copilot.mjs  Bedrock + Polly
-    └── iam-policy.json     Permisos mínimos
+    ├── lambda-copilot.mjs  Bedrock + Polly + motor de respaldo
+    ├── iam-policy.json     Permisos mínimos
+    ├── desplegar.sh        Despliegue en un comando
+    ├── DESPLIEGUE.md       Paso a paso manual
+    └── MARCAS-DE-MUERTE.md Especificación de DynamoDB (sin implementar)
 ```
 
-### Cambiar el aspecto de la entidad
+## El mundo
 
-La criatura es un **billboard**: un plano con textura que solo gira en Y, así que siempre te encara y nunca puedes rodearla. Para cambiarla, reemplaza `assets/entidad.png` y ajusta `ENTITY_ASPECT` en `config.js` (ancho ÷ alto de tu PNG).
+El nivel se genera por **zonas**: salas y cuartos conectados con un árbol de expansión mínima más aristas extra, para que haya bucles y no un laberinto de pasillo único. La semilla está fija en `config.js`, así que **el mapa es siempre el mismo**: la demo es reproducible.
 
-El PNG necesita **canal alfa de verdad**, no un fondo blanco. Y conviene sangrar el color hacia las zonas transparentes, o aparece un halo claro alrededor de los bordes finos al generar mipmaps.
-
-`entidad-emisivo.png` es la misma imagen con todo en negro salvo las zonas cálidas. Eso es lo que hace que la cara se vea flotando en la oscuridad total antes de que la alumbres, y lo que se enciende cuando se harta de que la mires.
-
-Si tu sprite fuera **pixel art**, en `enemy.js` hay que activar `THREE.NearestFilter` y `generateMipmaps = false` — está comentado dónde. Con una ilustración, el filtrado lineal por defecto es lo correcto.
-
----
+La roca se deforma con ruido fBm de tres octavas y lleva oclusión ambiental falsa calculada desde la apertura de cada celda. Hay tres superficies — seca, agua y metal — y cada una cambia el sonido de tus pasos **y cuánto ruido haces**. El metal te delata.
 
 ## Ajustes rápidos
 
 Todo vive en `js/config.js`:
 
-| Si quieres...                            | Cambia                                       |
-| ---------------------------------------- | -------------------------------------------- |
-| Ver más (está muy oscuro)                | `AMBIENT` o `FLASHLIGHT_INTENSITY`           |
-| Que mienta desde el principio            | `DECEPTION_START`                            |
-| Que aguante más tu mirada                | `GAZE_PATIENCE` (segundos antes de embestir) |
-| Que se arrastre más mientras lo miras    | `ENEMY_SPEED_STALK`                          |
-| Un enemigo más agresivo                  | `ENEMY_SPEED_CHASE`, `ENEMY_SIGHT`           |
-| Roca más rugosa o más lisa               | `CAVE_SCALE`, `CAVE_DEPTH`                   |
-| Menos grano / aberración / interferencia | `#grain`, `#aberr`, `#scan` en `index.html`  |
-| Cueva más barata de dibujar              | `CAVE_SUBDIV` a 3                            |
-| Partidas más cortas para la demo         | `GRID`, `TOTAL_FUSIBLES`                     |
-| Que hable más seguido                    | `COPILOT_COOLDOWN`                           |
-| Otro mapa                                | `SEED`                                       |
+| Si quieres... | Cambia |
+|---|---|
+| Ver más (está muy oscuro) | `AMBIENT` o `FLASHLIGHT_INTENSITY` |
+| Que mienta desde el principio | `DECEPTION_START` |
+| Que aguante más tu mirada | `GAZE_PATIENCE` |
+| Que se arrastre más mientras lo miras | `ENEMY_SPEED_STALK` |
+| Más o menos apariciones antes de la mortal | `TP_MORTAL` |
+| Roca más rugosa o más lisa | `CAVE_SCALE`, `CAVE_DEPTH` |
+| Partidas más cortas para la demo | `GRID`, `TOTAL_FUSIBLES` |
+| Que hable más seguido | `COPILOT_COOLDOWN` |
+| Otro mapa | `SEED` |
 
-> Para grabar el video: baja `GRID` a 13 y `TOTAL_FUSIBLES` a 3. Una partida completa
-> entra en el minuto y medio, y te queda tiempo para la arquitectura.
-
----
+> Para grabar el video: baja `GRID` a 19 y `TOTAL_FUSIBLES` a 3. Una partida
+> completa entra en minuto y medio, y te queda tiempo para la arquitectura.
 
 ## La capa de efectos
 
 Todo el post-procesado es **CSS sobre el canvas**, no shaders: cuesta cero GPU 3D y se dispara desde el bucle del juego con una variable y un par de clases.
 
-| Efecto                             | Qué lo dispara                      |
-| ---------------------------------- | ----------------------------------- |
-| Grano de película                  | siempre, al 5%                      |
-| Aberración cromática en los bordes | `--gaze`, la presión de la mirada   |
-| Interferencia y barrido de vídeo   | `body.entidad`, mientras ella habla |
-| Subtítulo corrompiéndose           | el mismo estado                     |
-| Sacudida de cámara                 | la embestida, y la muerte           |
-| Fogonazo rojo                      | la muerte                           |
+| Efecto | Qué lo dispara |
+|---|---|
+| Grano de película | siempre, al 5% |
+| Aberración cromática en los bordes | `--gaze`, la presión de la mirada |
+| Interferencia y barrido de vídeo | `body.entidad`, mientras ella habla |
+| Subtítulo corrompiéndose | el mismo estado |
+| Sacudida de cámara | la aparición, y la muerte |
+| Fogonazo rojo | la muerte |
 
 El JS solo hace tres cosas: `ui.setGaze(p)`, `ui.shake()` y `ui.flash()`. El resto vive en `index.html`.
 
-## Sin assets
+## Audio
 
-No hay modelos ni archivos de audio que descargar: la geometría son primitivas de Three.js y todo el sonido se sintetiza con Web Audio API (pasos, latido, gruñido, estática de radio, zumbido ambiental). El repo pesa lo que pesa el código.
+31 muestras en `assets/audio/`, normalizadas a −3 dBFS y con bucles sin costura. La entidad suena por un `PannerNode` con HRTF, así que la oyes **dónde está**, no solo que está. Si una muestra falta, hay síntesis procedural de respaldo para cada sonido.
+
+La atribución de los originales está en [`CREDITOS.md`](CREDITOS.md).
+
+## Dependencias
+
+**Three.js r169**, por CDN. No hay `package.json`, ni build, ni `node_modules`. El resto del código es de este proyecto.
