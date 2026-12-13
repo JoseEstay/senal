@@ -1,0 +1,14 @@
+# SEÑAL es un sitio estático: HTML, JS y assets, sin build ni dependencias.
+# Este archivo manda sobre lo que Amplify detecte solo, y evita que intente
+# un "npm install" que falla porque no hay package.json.
+version: 1
+frontend:
+  phases:
+    build:
+      commands: []
+  artifacts:
+    baseDirectory: /
+    files:
+      - '**/*'
+  cache:
+    paths: []
