@@ -64,6 +64,7 @@ export class Enemy {
     this.posPrevia = null;    // dónde estaba antes del PUM: ahí vuelve
     this.cazando = false;     // la cacería final: ya no se va nunca
     this.acabaDeCazar = false;
+    this.acabaDeVolver = false;
     this.retirada = 0;        // mientras se retira, te ignora
     this.twitchTimer = 1 + rng() * 3;
     this.twitchX = 0;
@@ -209,23 +210,28 @@ export class Enemy {
    * jugador aprendería a no explorar, que es lo contrario de lo que queremos.
    */
   _teleportarACara(player, audio) {
-    const fX = -Math.sin(player.yaw), fZ = -Math.cos(player.yaw);
-    const d = CONFIG.TP_CARA_DIST;
-    // No la encajamos al centro de la celda: su posición es libre, solo su
-    // pathfinding usa la grilla. Así queda de verdad a 2,7 m de tu cara.
-    const px = player.pos.x + fX * d, pz = player.pos.z + fZ * d;
-    const c = worldToCell(px, pz);
-    let w;
-    if (!isWall(this.grid, c.cx, c.cz)) {
-      w = { x: px, z: pz };
-    } else {
-      const destino = this._celdaLibreCerca(px, pz, 2);
-      if (!destino) return false;
-      w = cellToWorld(destino.cx, destino.cz);
+    // Probamos varios sitios DELANTE de ti, siempre cerca. Antes, si había
+    // pared justo enfrente, se conformaba con "una celda libre" hasta 8 m:
+    // aparecía lejos y el susto se perdía. Mejor no aparecer que aparecer lejos.
+    const angulos = [0, 0.35, -0.35, 0.7, -0.7, 1.05, -1.05];
+    const distancias = [CONFIG.TP_CARA_DIST, CONFIG.TP_CARA_DIST + 0.5, CONFIG.TP_CARA_DIST - 0.3];
+    let w = null;
+
+    for (const dd of distancias) {
+      for (const off of angulos) {
+        const yaw = player.yaw + off;
+        const px = player.pos.x - Math.sin(yaw) * dd;
+        const pz = player.pos.z - Math.cos(yaw) * dd;
+        const c = worldToCell(px, pz);
+        if (isWall(this.grid, c.cx, c.cz)) continue;
+        const sep = Math.hypot(px - player.pos.x, pz - player.pos.z);
+        if (sep < CONFIG.ENEMY_CATCH + 0.3) continue;
+        w = { x: px, z: pz };
+        break;
+      }
+      if (w) break;
     }
-    // Si acaba encima del jugador no sirve... salvo que sea la mortal
-    const sep = Math.hypot(w.x - player.pos.x, w.z - player.pos.z);
-    if (sep < CONFIG.ENEMY_CATCH + 0.4) return false;
+    if (!w) return false;
 
     // De aquí salió: aquí vuelve cuando termine el PUM.
     this.posPrevia = { x: this.pos.x, z: this.pos.z };
@@ -257,6 +263,7 @@ export class Enemy {
     this.path = [];
     this.gazeTimer = 0;
     this.retirada = CONFIG.TP_RETIRADA;
+    this.acabaDeVolver = true;
   }
 
   /**
@@ -302,6 +309,7 @@ export class Enemy {
     this.justStartedStalk = false;
     this.acabaDeAparecer = false;
     this.acabaDeCazar = false;
+    this.acabaDeVolver = false;
 
     // --- Aparición en curso: congela todo lo demás ---
     if (this.state === STATE.APARICION) {
@@ -326,16 +334,22 @@ export class Enemy {
 
     // --- ¿Toca aparecer? ---
     this.tpTimer -= dt;
-    const tranquila = this.state === STATE.PATROL || this.state === STATE.LOST
-                   || this.state === STATE.INVESTIGATE;
-    if (CONFIG.TP_ACTIVO && !this.cazando && this.tpTimer <= 0 && tranquila && !sees && this.retirada <= 0) {
-      this.tpTimer = CONFIG.TP_ESPERA_MIN + this.rng() * (CONFIG.TP_ESPERA_MAX - CONFIG.TP_ESPERA_MIN);
+    // La única condición que importa es que NO la estés mirando: el PUM tiene
+    // que ser una sorpresa. Antes exigía además que estuviera patrullando y
+    // que no te viera, así que mientras te perseguía no podía ocurrir nunca,
+    // que es justo cuando da más miedo.
+    const puedeAparecer = !watched && this.lungeTimer <= 0;
+    if (CONFIG.TP_ACTIVO && !this.cazando && this.tpTimer <= 0 && puedeAparecer && this.retirada <= 0) {
       this.letal = (this.apariciones + 1) >= CONFIG.TP_MORTAL;
       if (this._teleportarACara(player, audio)) {
+        this.tpTimer = CONFIG.TP_ESPERA_MIN + this.rng() * (CONFIG.TP_ESPERA_MAX - CONFIG.TP_ESPERA_MIN);
         this.apariciones++;
         this.acabaDeAparecer = true;
         return false;
       }
+      // Sin hueco delante (mirando a una pared): reintenta enseguida, no
+      // gastes la espera completa o casi nunca llega a aparecer.
+      this.tpTimer = 2.5;
       this.letal = false;
     }
 

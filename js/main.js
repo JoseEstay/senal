@@ -290,6 +290,21 @@ class Game {
       this._entityCd = 20;
     }
 
+    // Se fue, pero se quedó con la radio: te habla desde lejos y la oyes
+    if (this.enemy.acabaDeVolver) {
+      this._radioSuya = CONFIG.TP_RADIO;
+      this._radioCd = 1.4;
+    }
+    if ((this._radioSuya || 0) > 0) {
+      this._radioSuya -= dt;
+      this._radioCd -= dt;
+      if (this._radioCd <= 0 && !this.copilot.hablando) {
+        this._radioCd = CONFIG.TP_RADIO_CADA_MIN
+                      + Math.random() * (CONFIG.TP_RADIO_CADA_MAX - CONFIG.TP_RADIO_CADA_MIN);
+        this.copilot.hablaLaEntidad();
+      }
+    }
+
     // Empieza la cacería: el patrón se rompe y ella lo anuncia
     if (this.enemy.acabaDeCazar) {
       this.ui.shake();

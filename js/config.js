@@ -69,13 +69,18 @@ export const CONFIG = {
   // Nunca te mata durante la aparición: si matara, sería injusto y el jugador
   // dejaría de explorar. El objetivo es que te sientas vigilado, no castigado.
   TP_ACTIVO: true,
-  TP_PRIMERO: 50,          // segundos antes de que pueda pasar por primera vez
-  TP_ESPERA_MIN: 70,       // espera mínima entre apariciones
-  TP_ESPERA_MAX: 140,
+  TP_PRIMERO: 22,          // segundos antes de que pueda pasar por primera vez
+  TP_ESPERA_MIN: 28,       // espera mínima entre apariciones
+  TP_ESPERA_MAX: 55,
   TP_CARA_DIST: 1.7,       // a cuántos metros de tu cara aparece: llena la pantalla
   TP_CARA_TIEMPO: 0.8,     // cuánto dura el PUM antes de volver a su sitio
   TP_RETIRADA: 7,          // segundos que te ignora tras volver: así se va de verdad
   TP_MORTAL: 3,            // en qué encuentro deja de perdonarte y te caza
+
+  // --- Tras el PUM se queda con la radio y te habla desde lejos ---
+  TP_RADIO: 32,            // segundos que el canal es suyo
+  TP_RADIO_CADA_MIN: 7,
+  TP_RADIO_CADA_MAX: 12,
 
   // --- La cacería (el tercer encuentro) ---
   CAZA_SPEED: 5.4,         // SPEED_RUN es 5.0: corriendo pierdes 0,4 m/s por segundo.
