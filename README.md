@@ -5,7 +5,7 @@ Juego de terror psicológico en primera persona, en el navegador, con un copilot
 **Hackathon AWS desde Cero** · Código Facilito · diciembre 2026
 Retos: **1 · Copilotos inteligentes** + **4 · Videojuegos**
 
-- **Demo en línea:** `PENDIENTE — pega aquí la URL de Amplify`
+- **Demo en línea:** https://senal-reto-4.amplify.app/
 - **Repositorio:** https://github.com/JoseEstay/senal
 
 ---
@@ -66,15 +66,15 @@ API Gateway (HTTP API)  ──►  Lambda  ──►  Bedrock   guiar / mentir /
 Navegador  ──►  reproduce la voz y escribe el subtítulo
 ```
 
-| Servicio | Papel | Recurso |
-|---|---|---|
-| **Amplify Hosting** | Sirve el juego, HTTPS incluido | `senal-reto-4` |
-| **API Gateway** | Expone el endpoint público | HTTP API `senal-api` |
-| **Lambda** | Orquesta y aísla las credenciales | `senal-copiloto` · Node 20 · arm64 |
-| **Bedrock** | El cerebro del copiloto | `amazon.nova-lite-v1:0` |
-| **Polly** | La voz | `Miguel`, es-US, motor estándar, 8000 Hz |
-| **IAM** | Permisos mínimos, sin llaves en el código | rol `senal-copiloto-rol` |
-| **CloudWatch** | Logs de la función | `/aws/lambda/senal-copiloto` |
+| Servicio            | Papel                                     | Recurso                                  |
+| ------------------- | ----------------------------------------- | ---------------------------------------- |
+| **Amplify Hosting** | Sirve el juego, HTTPS incluido            | `senal-reto-4`                           |
+| **API Gateway**     | Expone el endpoint público                | HTTP API `senal-api`                     |
+| **Lambda**          | Orquesta y aísla las credenciales         | `senal-copiloto` · Node 20 · arm64       |
+| **Bedrock**         | El cerebro del copiloto                   | `amazon.nova-lite-v1:0`                  |
+| **Polly**           | La voz                                    | `Miguel`, es-US, motor estándar, 8000 Hz |
+| **IAM**             | Permisos mínimos, sin llaves en el código | rol `senal-copiloto-rol`                 |
+| **CloudWatch**      | Logs de la función                        | `/aws/lambda/senal-copiloto`             |
 
 Región: **us-east-2 (Ohio)**.
 
@@ -178,17 +178,17 @@ La roca se deforma con ruido fBm de tres octavas y lleva oclusión ambiental fal
 
 Todo vive en `js/config.js`:
 
-| Si quieres... | Cambia |
-|---|---|
-| Ver más (está muy oscuro) | `AMBIENT` o `FLASHLIGHT_INTENSITY` |
-| Que mienta desde el principio | `DECEPTION_START` |
-| Que aguante más tu mirada | `GAZE_PATIENCE` |
-| Que se arrastre más mientras lo miras | `ENEMY_SPEED_STALK` |
-| Más o menos apariciones antes de la mortal | `TP_MORTAL` |
-| Roca más rugosa o más lisa | `CAVE_SCALE`, `CAVE_DEPTH` |
-| Partidas más cortas para la demo | `GRID`, `TOTAL_FUSIBLES` |
-| Que hable más seguido | `COPILOT_COOLDOWN` |
-| Otro mapa | `SEED` |
+| Si quieres...                              | Cambia                             |
+| ------------------------------------------ | ---------------------------------- |
+| Ver más (está muy oscuro)                  | `AMBIENT` o `FLASHLIGHT_INTENSITY` |
+| Que mienta desde el principio              | `DECEPTION_START`                  |
+| Que aguante más tu mirada                  | `GAZE_PATIENCE`                    |
+| Que se arrastre más mientras lo miras      | `ENEMY_SPEED_STALK`                |
+| Más o menos apariciones antes de la mortal | `TP_MORTAL`                        |
+| Roca más rugosa o más lisa                 | `CAVE_SCALE`, `CAVE_DEPTH`         |
+| Partidas más cortas para la demo           | `GRID`, `TOTAL_FUSIBLES`           |
+| Que hable más seguido                      | `COPILOT_COOLDOWN`                 |
+| Otro mapa                                  | `SEED`                             |
 
 > Para grabar el video: baja `GRID` a 19 y `TOTAL_FUSIBLES` a 3. Una partida
 > completa entra en minuto y medio, y te queda tiempo para la arquitectura.
@@ -197,14 +197,14 @@ Todo vive en `js/config.js`:
 
 Todo el post-procesado es **CSS sobre el canvas**, no shaders: cuesta cero GPU 3D y se dispara desde el bucle del juego con una variable y un par de clases.
 
-| Efecto | Qué lo dispara |
-|---|---|
-| Grano de película | siempre, al 5% |
-| Aberración cromática en los bordes | `--gaze`, la presión de la mirada |
-| Interferencia y barrido de vídeo | `body.entidad`, mientras ella habla |
-| Subtítulo corrompiéndose | el mismo estado |
-| Sacudida de cámara | la aparición, y la muerte |
-| Fogonazo rojo | la muerte |
+| Efecto                             | Qué lo dispara                      |
+| ---------------------------------- | ----------------------------------- |
+| Grano de película                  | siempre, al 5%                      |
+| Aberración cromática en los bordes | `--gaze`, la presión de la mirada   |
+| Interferencia y barrido de vídeo   | `body.entidad`, mientras ella habla |
+| Subtítulo corrompiéndose           | el mismo estado                     |
+| Sacudida de cámara                 | la aparición, y la muerte           |
+| Fogonazo rojo                      | la muerte                           |
 
 El JS solo hace tres cosas: `ui.setGaze(p)`, `ui.shake()` y `ui.flash()`. El resto vive en `index.html`.
 
