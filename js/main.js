@@ -11,6 +11,10 @@ import { Enemy, STATE } from './enemy.js';
 import { Copilot } from './copilot.js';
 import { AudioEngine } from './audio.js';
 import { UI } from './ui.js';
+import {
+  comunidadActiva, apodoValido, apodoGuardado, guardarApodo, apodoAlAzar,
+  leerRanking, enviarPuntaje, leerNotas, dejarNota, pintarRanking,
+} from './comunidad.js';
 
 /** ¿Puede este navegador crear un contexto WebGL? */
 function webglDisponible() {
@@ -48,6 +52,171 @@ class Game {
 
     this.ui.setMode(!!CONFIG.COPILOT_ENDPOINT);
     this._bindUI();
+    this._bindComunidad();
+  }
+
+  // ---------------------------------------------------------------------------
+  // Comunidad: apodo, ranking y notas de los muertos
+  // ---------------------------------------------------------------------------
+
+  _bindComunidad() {
+    this.apodo = '';
+    const input = document.getElementById('apodo');
+    const fila = document.getElementById('apodo-fila');
+    if (!comunidadActiva()) {
+      fila?.classList.add('hidden');
+      document.querySelectorAll('.ranking-caja').forEach((c) => c.classList.add('hidden'));
+      return;
+    }
+    input.value = apodoGuardado() || apodoAlAzar();
+    input.addEventListener('input', () => input.classList.remove('malo'));
+    input.addEventListener('keydown', (e) => { if (e.key === 'Enter') this.start(); });
+
+    const notaInput = document.getElementById('nota-texto');
+    const notaBtn = document.getElementById('nota-btn');
+    notaBtn.addEventListener('click', () => this._enviarNota());
+    notaInput.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') { e.preventDefault(); this._enviarNota(); }
+    });
+
+    this._refrescarRanking('ranking-inicio');
+  }
+
+  async _refrescarRanking(id) {
+    const ranking = await leerRanking();
+    pintarRanking(document.getElementById(id), ranking, this.apodo);
+  }
+
+  /** Lee el apodo de la pantalla de inicio. Devuelve false si no es válido. */
+  _tomarApodo() {
+    if (!comunidadActiva()) return true;
+    const input = document.getElementById('apodo');
+    if (!input || this.running) return true;
+    if (document.getElementById('start').classList.contains('hidden')) return true;   // reintento: ya lo tenemos
+    let a = input.value.replace(/\s+/g, ' ').trim();
+    if (!a) a = apodoAlAzar();
+    if (!apodoValido(a)) {
+      input.classList.add('malo');
+      input.focus();
+      return false;
+    }
+    input.value = a;
+    this.apodo = a;
+    guardarApodo(a);
+    return true;
+  }
+
+  /** Pide las notas de este mapa y las deja en el suelo. */
+  async _cargarNotas(semilla) {
+    this.notas = [];
+    if (!comunidadActiva()) return;
+    const token = this._nivelToken;
+    const lista = await leerNotas(semilla);
+    if (token !== this._nivelToken || !lista.length) return;   // ya cambió el nivel
+
+    // Varias notas en la misma celda se leen juntas, una marca por celda
+    const porCelda = new Map();
+    for (const n of lista) {
+      if (!(n.x >= 0 && n.x < CONFIG.GRID && n.z >= 0 && n.z < CONFIG.GRID)) continue;
+      if (this.grid[n.z]?.[n.x] !== 0) continue;                // en roca: no se puede leer
+      const k = `${n.x},${n.z}`;
+      if (!porCelda.has(k)) porCelda.set(k, []);
+      if (porCelda.get(k).length < 3) porCelda.get(k).push(n);
+    }
+    for (const [, notas] of porCelda) {
+      const w = cellToWorld(notas[0].x, notas[0].z);
+      const marca = this._marcaNota(notas.length);
+      marca.position.set(w.x, 0.04, w.z);
+      this.scene.add(marca);
+      this.notas.push({ pos: w, notas, marca, leida: false });
+    }
+  }
+
+  /** Mancha oscura en el suelo. Sin luces: con 40 marcas, las luces hunden los FPS. */
+  _marcaNota(cuantas) {
+    const g = new THREE.Group();
+    const mancha = new THREE.Mesh(
+      new THREE.CircleGeometry(0.42 + cuantas * 0.08, 18),
+      new THREE.MeshBasicMaterial({ color: 0x3b0907, transparent: true, opacity: 0.85, depthWrite: false }),
+    );
+    mancha.rotation.x = -Math.PI / 2;
+    g.add(mancha);
+    // Rayas: alguien escribió algo con las uñas
+    const rayaMat = new THREE.MeshBasicMaterial({ color: 0x7a2a22, transparent: true, opacity: 0.7, depthWrite: false });
+    for (let i = 0; i < 3; i++) {
+      const r = new THREE.Mesh(new THREE.PlaneGeometry(0.5, 0.025), rayaMat);
+      r.rotation.x = -Math.PI / 2;
+      r.rotation.z = 0.5 + i * 0.12;
+      r.position.set(-0.05 + i * 0.07, 0.005, -0.08 + i * 0.08);
+      g.add(r);
+    }
+    return g;
+  }
+
+  /** Al pisar cerca de una marca, la nota aparece en pantalla. */
+  _leerNotasCercanas() {
+    if (!this.notas?.length) return;
+    for (const n of this.notas) {
+      const d = Math.hypot(n.pos.x - this.player.pos.x, n.pos.z - this.player.pos.z);
+      if (d > CONFIG.NOTA_DIST) { n.leida = false; continue; }
+      if (n.leida) continue;
+      n.leida = true;
+      const texto = n.notas.map((x) => `«${x.texto}»`).join('  ');
+      const autor = n.notas.map((x) => x.apodo).join(' · ');
+      this.ui.notaSuelo(texto, `— ${autor.toUpperCase()}`);
+    }
+  }
+
+  /** Fin de partida: guarda el puntaje y prepara la caja de la nota. */
+  _cerrarPartidaComunidad(won, semilla, celda) {
+    const caja = document.getElementById('nota-caja');
+    const estado = document.getElementById('nota-estado');
+    const input = document.getElementById('nota-texto');
+    const btn = document.getElementById('nota-btn');
+    if (!comunidadActiva() || !this.apodo) { caja?.classList.add('hidden'); return; }
+
+    this._muerte = won ? null : { semilla, x: celda.cx, z: celda.cz };
+    caja.classList.toggle('hidden', won);
+    input.value = '';
+    input.disabled = false;
+    btn.disabled = false;
+    estado.textContent = '';
+
+    pintarRanking(document.getElementById('ranking-fin'), [], this.apodo);
+    document.getElementById('ranking-fin').dataset.estado = 'vacio';
+    enviarPuntaje({
+      apodo: this.apodo,
+      fusibles: this.fusesCollected,
+      escapo: won,
+      tiempo: this.elapsed,
+    }).finally(() => {
+      this._refrescarRanking('ranking-fin');
+      this._refrescarRanking('ranking-inicio');
+    });
+  }
+
+  async _enviarNota() {
+    const input = document.getElementById('nota-texto');
+    const btn = document.getElementById('nota-btn');
+    const estado = document.getElementById('nota-estado');
+    const texto = input.value.replace(/\s+/g, ' ').trim();
+    if (!this._muerte || btn.disabled) return;
+    if (texto.length < 2) { estado.textContent = 'Escribe algo.'; return; }
+
+    btn.disabled = true;
+    input.disabled = true;
+    estado.textContent = 'Transmitiendo…';
+    const r = await dejarNota({ apodo: this.apodo, ...this._muerte, texto });
+    if (r?.guardado) {
+      estado.textContent = 'Quedó escrita. El próximo que caiga aquí la va a leer.';
+      this._muerte = null;
+    } else {
+      btn.disabled = false;
+      input.disabled = false;
+      estado.textContent = r?.error === 'texto'
+        ? 'Esa nota no se puede dejar. Sin enlaces ni insultos.'
+        : 'No hubo señal. Inténtalo otra vez.';
+    }
   }
 
   _bindUI() {
@@ -89,7 +258,9 @@ class Game {
   }
 
   buildLevel() {
-    const rng = makeRng(CONFIG.SEED + this.deaths);   // el mapa cambia un poco en cada muerte
+    this.semilla = CONFIG.SEED + this.deaths;          // el mapa cambia un poco en cada muerte
+    this._nivelToken = (this._nivelToken || 0) + 1;
+    const rng = makeRng(this.semilla);
     this.rng = rng;
     const nivel = this._generarNivel(rng);
     this.grid = nivel.grid;
@@ -100,7 +271,7 @@ class Game {
     this.scene.background = new THREE.Color(0x000000);
     this.scene.fog = new THREE.FogExp2(0x000000, CONFIG.FOG);
     this.scene.add(new THREE.AmbientLight(0x404058, CONFIG.AMBIENT));
-    this.scene.add(buildWorldMeshes(this.grid, CONFIG.SEED + this.deaths, this.sup));
+    this.scene.add(buildWorldMeshes(this.grid, this.semilla, this.sup));
     this.scene.add(this.camera);
 
     // Con cueva generada, (1,1) puede ser roca: buscamos la libre más cercana
@@ -143,6 +314,7 @@ class Game {
     this.quieto = 0;
     this.quietoMax = 0;
     this._ultimaCelda = null;
+    this._cargarNotas(this.semilla);   // asíncrono: aparecen en cuanto responde la API
   }
 
   /**
@@ -183,6 +355,8 @@ class Game {
   }
 
   start() {
+    if (!this._tomarApodo()) return;
+    document.activeElement?.blur?.();
     this.audio.init();
     this.audio.resume();
     if (this.player) this.player.dispose();
@@ -237,6 +411,8 @@ class Game {
     if (!this.running) return;
     this.running = false;
     document.exitPointerLock();
+    const semilla = this.semilla;                       // el mapa donde caíste, antes de sumar la muerte
+    const celda = worldToCell(this.player.pos.x, this.player.pos.z);
     if (!won) {
       this.deaths++;
       this.audio.death();
@@ -255,6 +431,7 @@ class Game {
       lies: this.copilot.mentirasDichas,
       fuses: this.fusesCollected,
     });
+    this._cerrarPartidaComunidad(won, semilla, celda);
   }
 
   _loop() {
@@ -273,6 +450,7 @@ class Game {
     this.copilot.update(dt);
     this.audio.tick(dt);
     this._collectables();
+    this._leerNotasCercanas();
 
     // Aviso de batería baja, una sola vez
     if (!this._warnedBattery && this.player.battery < CONFIG.BATTERY_LOW) {

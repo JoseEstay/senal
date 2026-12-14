@@ -121,4 +121,15 @@ export class UI {
   }
 
   hideOver() { this.el.over.classList.add('hidden'); }
+
+  /** Nota de otro jugador, encontrada en el suelo. textContent: la escribió un desconocido. */
+  notaSuelo(texto, autor, ms = 5200) {
+    const caja = document.getElementById('nota-suelo');
+    if (!caja) return;
+    document.getElementById('nota-suelo-texto').textContent = texto;
+    document.getElementById('nota-suelo-autor').textContent = autor;
+    caja.classList.add('on');
+    clearTimeout(this._notaTimer);
+    this._notaTimer = setTimeout(() => caja.classList.remove('on'), ms);
+  }
 }

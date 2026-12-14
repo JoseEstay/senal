@@ -6,6 +6,10 @@
 export const CONFIG = {
   // --- Backend del copiloto (AWS) ---
   COPILOT_ENDPOINT: 'https://11d1g5oed0.execute-api.us-east-2.amazonaws.com/',
+  // Ranking y notas de los muertos: misma API, rutas /ranking y /notas (Lambda senal-comunidad).
+  COMUNIDAD_ENDPOINT: 'https://11d1g5oed0.execute-api.us-east-2.amazonaws.com/',
+  COMUNIDAD_ACTIVA: true,
+  NOTA_DIST: 1.9,          // metros a los que se lee una nota en el suelo
   COPILOT_TIMEOUT_MS: 4000,
 
   // --- Mundo ---

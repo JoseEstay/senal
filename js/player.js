@@ -42,6 +42,9 @@ export class Player {
 
   _bindInput() {
     this._onKeyDown = (e) => {
+      // Escribiendo el apodo o una nota: el teclado no es del jugador
+      const t = e.target;
+      if (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA')) return;
       this.keys[e.code] = true;
       if (e.code === 'KeyF') this.flashOn = !this.flashOn;
       if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space'].includes(e.code)) e.preventDefault();

@@ -24,7 +24,7 @@
   #start {
     position: fixed; inset: 0; z-index: 40;
     display: flex; flex-direction: column; align-items: center; justify-content: center;
-    gap: 1.6rem; text-align: center; padding: 2rem;
+    gap: 1.6rem; text-align: center; padding: 2rem; overflow-y: auto;
     background: radial-gradient(ellipse at center, #0d0d12 0%, #000 70%);
   }
   #start h1 {
@@ -183,7 +183,7 @@
   #over {
     position: fixed; inset: 0; z-index: 45;
     display: flex; flex-direction: column; align-items: center; justify-content: center;
-    gap: 1.4rem; background: rgba(0,0,0,0.93); text-align: center; padding: 2rem;
+    gap: 1.4rem; background: rgba(0,0,0,0.93); text-align: center; padding: 2rem; overflow-y: auto;
   }
   #over-title { font-size: clamp(2rem, 7vw, 4rem); letter-spacing: 0.4rem; font-weight: 400; }
   #over-text { color: #8a8a95; font-size: 0.85rem; letter-spacing: 0.1rem; }
@@ -193,6 +193,61 @@
     letter-spacing: 0.2rem; cursor: pointer; transition: all 0.25s;
   }
   #over-btn:hover { background: #1a1a20; letter-spacing: 0.3rem; }
+
+  /* ---------- Comunidad: apodo, ranking, notas ---------- */
+  #apodo-fila { display: flex; align-items: center; gap: 0.8rem; font-size: 0.7rem; letter-spacing: 0.2rem; color: #6a6a75; }
+  #apodo, #nota-texto {
+    background: transparent; color: var(--hueso); font-family: inherit;
+    border: none; border-bottom: 1px solid #33333c; outline: none;
+    padding: 0.35rem 0.2rem; font-size: 0.9rem; letter-spacing: 0.08rem;
+  }
+  #apodo { width: 11rem; text-align: center; }
+  #apodo:focus, #nota-texto:focus { border-bottom-color: var(--rojo); }
+  #apodo.malo { border-bottom-color: var(--rojo); color: #e8a49c; }
+
+  .ranking-caja { width: min(24rem, 86vw); }
+  .ranking-caja h3 {
+    font-weight: 400; font-size: 0.62rem; letter-spacing: 0.32rem; color: #5a5a64;
+    margin-bottom: 0.55rem; text-align: left;
+  }
+  .ranking { list-style: none; counter-reset: pos; font-size: 0.74rem; }
+  .ranking li {
+    counter-increment: pos; display: flex; gap: 0.7rem; padding: 0.22rem 0;
+    border-bottom: 1px solid #15151a; color: #8a8a95;
+  }
+  .ranking li::before { content: counter(pos); width: 1.2rem; color: #44444e; text-align: right; }
+  .ranking li.tuyo { color: var(--hueso); }
+  .r-nombre { flex: 1; text-align: left; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .r-dato { letter-spacing: 0.08rem; }
+  .ranking[data-estado]::after { display: block; font-size: 0.7rem; color: #44444e; text-align: left; }
+  .ranking[data-estado="vacio"]::after { content: 'Nadie ha vuelto todavía.'; }
+  .ranking[data-estado="sin-conexion"]::after { content: 'Sin señal con la superficie.'; }
+
+  #nota-caja { display: flex; flex-direction: column; align-items: center; gap: 0.6rem; width: min(30rem, 86vw); }
+  #nota-caja label { font-size: 0.66rem; letter-spacing: 0.24rem; color: #6a6a75; }
+  #nota-fila { display: flex; gap: 0.8rem; width: 100%; }
+  #nota-texto { flex: 1; }
+  #nota-btn {
+    background: transparent; color: #9b9ba5; border: 1px solid #33333c; padding: 0.4rem 0.9rem;
+    font-family: inherit; font-size: 0.7rem; letter-spacing: 0.16rem; cursor: pointer;
+  }
+  #nota-btn:hover:not(:disabled) { border-color: var(--rojo); color: #e8e6e1; }
+  #nota-btn:disabled { opacity: 0.4; cursor: default; }
+  #nota-estado { font-size: 0.66rem; letter-spacing: 0.14rem; color: #5a5a64; min-height: 1em; }
+
+  /* Nota encontrada en el suelo de la cueva */
+  #nota-suelo {
+    position: absolute; left: 50%; top: 22%; transform: translateX(-50%);
+    width: min(32rem, 80vw); text-align: center; padding: 0.9rem 1.2rem;
+    background: rgba(10,4,4,0.72); border-top: 1px solid #3a1512; border-bottom: 1px solid #3a1512;
+    transition: opacity 0.6s; opacity: 0;
+  }
+  #nota-suelo.on { opacity: 1; }
+  #nota-suelo-texto {
+    font-size: 1rem; line-height: 1.6; color: #e0d2c0; font-style: italic;
+    display: block; word-wrap: break-word;
+  }
+  #nota-suelo-autor { display: block; margin-top: 0.5rem; font-size: 0.6rem; letter-spacing: 0.26rem; color: #7a4a44; }
 
   #mobile-warning {
     position: fixed; inset: 0; z-index: 60; background: #000;
@@ -243,6 +298,10 @@
     <span id="radio-text"></span>
   </div>
   <div id="hint" class="hidden"></div>
+  <div id="nota-suelo">
+    <span id="nota-suelo-texto"></span>
+    <span id="nota-suelo-autor"></span>
+  </div>
 </div>
 
 <div id="start">
@@ -252,14 +311,34 @@
     ocho fusibles y te abre la salida.<br /><br />
     <strong>La voz miente.</strong> Cada vez más.
   </p>
+  <div id="apodo-fila">
+    <label for="apodo">TU NOMBRE</label>
+    <input id="apodo" maxlength="16" autocomplete="off" spellcheck="false" />
+  </div>
   <button id="start-btn">PONTE LOS AUDÍFONOS · ENTRAR</button>
   <p class="keys">WASD moverse · SHIFT correr · F linterna · E recoger · ESC soltar el ratón</p>
   <p id="mode">COPILOTO: LOCAL</p>
+  <div class="ranking-caja">
+    <h3>LOS QUE LLEGARON MÁS LEJOS</h3>
+    <ol class="ranking" id="ranking-inicio"></ol>
+  </div>
 </div>
 
 <div id="over" class="hidden">
   <h2 id="over-title">TE ALCANZÓ</h2>
   <p id="over-text"></p>
+  <div id="nota-caja" class="hidden">
+    <label for="nota-texto">DEJA UNA NOTA DONDE CAÍSTE</label>
+    <div id="nota-fila">
+      <input id="nota-texto" maxlength="120" autocomplete="off" placeholder="El próximo la leerá aquí mismo." />
+      <button id="nota-btn">DEJAR</button>
+    </div>
+    <span id="nota-estado"></span>
+  </div>
+  <div class="ranking-caja">
+    <h3>LOS QUE LLEGARON MÁS LEJOS</h3>
+    <ol class="ranking" id="ranking-fin"></ol>
+  </div>
   <button id="over-btn">Volver a intentarlo</button>
 </div>
 
