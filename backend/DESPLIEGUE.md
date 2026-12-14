@@ -73,8 +73,9 @@ permisos de su rol.
    `backend/iam-policy.json` → *Next*
 7. Nombre: `senal-bedrock-polly` → *Create policy*
 
-Son solo tres acciones: `bedrock:InvokeModel`, `bedrock:Converse` y
-`polly:SynthesizeSpeech`. Nada más. Un rol con permisos de más es un riesgo que
+Son solo dos acciones: `bedrock:InvokeModel`, limitada a Nova Lite en
+us-east-2, y `polly:SynthesizeSpeech`, más permiso para escribir sus propios
+logs. Nada más. Un rol con permisos de más es un riesgo que
 no necesitas.
 
 ---
