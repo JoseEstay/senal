@@ -86,7 +86,7 @@ Clase 4: serverless, se paga solo por el tiempo de ejecución.
 1. Consola → **Lambda** → confirma la región **us-east-2** → *Create function*
 2. **Author from scratch**
    - Function name: `senal-copiloto`
-   - Runtime: **Node.js 20.x**
+   - Runtime: **Node.js 22.x**
    - Architecture: `arm64` (más barato y va igual)
 3. Despliega *Change default execution role* → **Use an existing role** →
    elige `senal-copiloto-rol`

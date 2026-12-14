@@ -1,6 +1,6 @@
 // Lambda del copiloto: Bedrock decide qué decir, Polly le pone voz.
 //
-// Runtime: Node.js 20.x (el SDK de AWS v3 ya viene incluido)
+// Runtime: Node.js 22.x (el SDK de AWS v3 ya viene incluido)
 // Variables de entorno:
 //   MODEL_ID    por defecto 'amazon.nova-lite-v1:0'
 //   POLLY_VOICE  por defecto 'Miguel'   (es-US, motor estándar)
@@ -148,7 +148,7 @@ async function sintetizar(texto) {
       VoiceId: voz,
       Engine: engine,
       SampleRate: POLLY_HZ,
-      LanguageCode: 'es-ES',
+      LanguageCode: 'es-US',
     }));
     const bytes = await res.AudioStream.transformToByteArray();
     return `data:audio/mpeg;base64,${Buffer.from(bytes).toString('base64')}`;

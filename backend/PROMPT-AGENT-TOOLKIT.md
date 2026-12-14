@@ -32,7 +32,7 @@ PASOS
      No amplíes los permisos ni uses comodines.
 
 2. Crea una función Lambda llamada "senal-copiloto"
-   - Runtime: nodejs20.x
+   - Runtime: nodejs22.x
    - Arquitectura: arm64
    - Handler: index.handler
    - Rol de ejecución: senal-copiloto-rol

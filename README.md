@@ -66,23 +66,23 @@ Navegador (Three.js + WebGL)  ──  servido por AWS Amplify Hosting (HTTPS)
    ▼
 API Gateway · HTTP API senal-api  (límite: 10 peticiones/s, ráfaga 20)
    │
-   ├── POST /         ──►  Lambda senal-copiloto  ──►  Bedrock  guiar / mentir / amenazar
+   ├── POST /  (+ OPTIONS / para CORS)  ──►  Lambda senal-copiloto  ──►  Bedrock  guiar / mentir / amenazar
    │                                    │
    │                                    └──►  Polly    voz de radio, MP3 en base64
    │
-   └── /ranking, /notas  ──►  Lambda senal-comunidad  ──►  DynamoDB  senal-comunidad
+   └── GET·POST /ranking, /notas  ──►  Lambda senal-comunidad  ──►  DynamoDB  senal-comunidad
 ```
 
 | Servicio            | Papel                                     | Recurso                                  |
 | ------------------- | ----------------------------------------- | ---------------------------------------- |
 | **Amplify Hosting** | Sirve el juego, HTTPS incluido            | `senal-reto-4`                           |
 | **API Gateway**     | Expone el endpoint público                | HTTP API `senal-api`                     |
-| **Lambda**          | Copiloto: orquesta Bedrock y Polly        | `senal-copiloto` · Node 20 · arm64       |
-| **Lambda**          | Comunidad: valida y guarda notas y ranking | `senal-comunidad` · Node 20 · arm64      |
+| **Lambda**          | Copiloto: orquesta Bedrock y Polly        | `senal-copiloto` · Node 22 · arm64       |
+| **Lambda**          | Comunidad: valida y guarda notas y ranking | `senal-comunidad` · Node 22 · arm64      |
 | **DynamoDB**        | Notas de los muertos y ranking            | tabla `senal-comunidad`, on-demand, TTL  |
 | **Bedrock**         | El cerebro del copiloto                   | `amazon.nova-lite-v1:0`                  |
 | **Polly**           | La voz                                    | `Miguel`, es-US, motor estándar, 8000 Hz |
-| **IAM**             | Permisos mínimos, sin llaves en el código | un rol por Lambda                        |
+| **IAM**             | Permisos acotados, sin llaves en el código | un rol por Lambda                        |
 | **CloudWatch**      | Logs de las funciones                     | `/aws/lambda/senal-*`                    |
 
 Región: **us-east-2 (Ohio)**.
@@ -99,7 +99,7 @@ El Lambda no deja que el modelo escriba prosa libre: usa `toolConfig` de la API 
 { "intencion": "mentir", "linea": "...", "confianza": 0.9 }
 ```
 
-Si vuelve algo inesperado, el cliente lo valida, lo sanea y lo recorta. Nunca se rompe en pantalla.
+La respuesta se valida dos veces: el Lambda la sanea y la recorta antes de pasarla a Polly, y el navegador la vuelve a validar al recibirla. Si algo llega roto, se descarta y entra el respaldo. Nunca se rompe en pantalla.
 
 ### Tres niveles de degradación
 
@@ -122,7 +122,11 @@ Una sola tabla DynamoDB con clave `pk` + `sk`, sin índices secundarios:
 - **Cada nota queda ligada al mapa.** El mapa depende de una semilla y cambia en cada muerte, así que una celda solo significa lo mismo para quien juega con la misma semilla.
 - **Las notas caducan solas a los 30 días** gracias al TTL de DynamoDB. La tabla no crece sin límite.
 - **El servidor no se fía del cliente.** Valida el apodo, filtra enlaces e insultos, recorta las notas a 120 caracteres y rechaza puntajes imposibles (escapar sin los 8 fusibles, o juntarlos en menos de 90 s).
-- **Permisos mínimos.** El rol de la Lambda solo puede hacer `PutItem` y `Query` sobre esa tabla.
+- **Permisos mínimos.** El rol de la Lambda solo puede hacer `PutItem` y `Query` sobre esa tabla, además de escribir sus logs.
+
+### Permisos del copiloto
+
+El rol `senal-copiloto-rol` ([`backend/iam-policy.json`](backend/iam-policy.json)) solo puede invocar **un modelo** (`amazon.nova-lite-v1:0` en us-east-2), pedir voz a Polly (que no admite restringir por recurso) y escribir en su propio grupo de logs.
 
 Si la API no responde, el juego sigue: solo desaparecen las notas y la lista.
 
@@ -177,6 +181,8 @@ También hay prompts listos para un agente de IA: [`backend/PROMPT-AGENT-TOOLKIT
 senal/
 ├── index.html              Pantallas, HUD, estilos y capa de efectos CSS
 ├── amplify.yml             Sitio estático: sin build
+├── amplify.jsonc           La misma configuración para Amplify Gen 3
+├── .amplifyignore          Deja fuera de la web backend/, serve.py y los .md
 ├── serve.py                Servidor local sin caché
 ├── CREDITOS.md             Atribución del audio de terceros
 ├── js/
@@ -201,6 +207,9 @@ senal/
     ├── iam-policy-comunidad.json  Solo PutItem y Query sobre la tabla
     ├── desplegar-comunidad.sh     Despliegue de la comunidad (repetible)
     ├── DESPLIEGUE.md       Paso a paso manual
+    ├── ORDEN-DESPLIEGUE-AWS.pdf   Orden recomendado del despliegue
+    ├── PROMPT-AGENT-TOOLKIT.md    Prompt para desplegar el copiloto con un agente
+    ├── PROMPT-AGENT-COMUNIDAD.md  Prompt para desplegar la comunidad con un agente
     └── MARCAS-DE-MUERTE.md Primera idea de la comunidad (reemplazada por las notas)
 ```
 

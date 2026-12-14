@@ -43,7 +43,7 @@ No hace falta clave de ordenación ni índices secundarios.
 
 ## 2 · El Lambda
 
-Función nueva, `senal-muertes`, separada de la del copiloto. Node.js 20,
+Función nueva, `senal-muertes`, separada de la del copiloto. Node.js 22,
 128 MB, timeout 10 s.
 
 ```js
@@ -216,7 +216,7 @@ La especificación está en backend/MARCAS-DE-MUERTE.md.
      SOLO sobre el ARN de la tabla senal-muertes
 
 3. Función Lambda "senal-muertes":
-   - Runtime nodejs20.x, handler index.handler, arm64
+   - Runtime nodejs22.x, handler index.handler, arm64
    - Código: el bloque index.mjs de backend/MARCAS-DE-MUERTE.md
    - Timeout 10 s, memoria 128 MB
    - Variable de entorno TABLA = senal-muertes

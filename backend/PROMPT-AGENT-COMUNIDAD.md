@@ -29,7 +29,7 @@ herramientas MCP para subir archivos: ya sabemos que el MCP corrompe los .zip.
 | Ruta nueva en la API del copiloto | `OPTIONS /` en `senal-api` (`11d1g5oed0`), apuntando a la **misma** integración que `POST /` |
 | Tabla DynamoDB | `senal-comunidad` (on-demand, clave `pk`+`sk`, TTL en `expira`) |
 | Rol IAM | `senal-comunidad-rol` (ejecución básica + `PutItem`/`Query` solo sobre esa tabla) |
-| Lambda | `senal-comunidad` (Node.js 20, arm64, 256 MB, 10 s) |
+| Lambda | `senal-comunidad` (Node.js 22, arm64, 256 MB, 10 s) |
 | Integración y rutas | `ANY /ranking` y `ANY /notas` en `senal-api` |
 | Límite de peticiones | 10/s, ráfaga 20, en el stage `$default` |
 

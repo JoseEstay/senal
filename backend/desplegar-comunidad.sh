@@ -91,11 +91,11 @@ ENTORNO="Variables={TABLA=$TABLA,SEMILLA_BASE=20261214,GRID=31,TOTAL_FUSIBLES=8}
 if aws lambda get-function --function-name "$FUNCION" >/dev/null 2>&1; then
   aws lambda update-function-code --function-name "$FUNCION" --zip-file fileb://comunidad.zip >/dev/null
   aws lambda wait function-updated --function-name "$FUNCION"
-  aws lambda update-function-configuration --function-name "$FUNCION" --environment "$ENTORNO" >/dev/null
+  aws lambda update-function-configuration --function-name "$FUNCION" --runtime nodejs22.x --environment "$ENTORNO" >/dev/null
   echo "    código actualizado"
 else
   aws lambda create-function --function-name "$FUNCION" \
-    --runtime nodejs20.x --architectures arm64 \
+    --runtime nodejs22.x --architectures arm64 \
     --handler index.handler --memory-size 256 --timeout 10 \
     --role "arn:aws:iam::${CUENTA}:role/${ROL}" \
     --environment "$ENTORNO" \

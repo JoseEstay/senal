@@ -4,17 +4,20 @@
     {
       "Sid": "InvocarModeloBedrock",
       "Effect": "Allow",
-      "Action": [
-        "bedrock:InvokeModel",
-        "bedrock:Converse"
-      ],
-      "Resource": "*"
+      "Action": "bedrock:InvokeModel",
+      "Resource": "arn:aws:bedrock:us-east-2::foundation-model/amazon.nova-lite-v1:0"
     },
     {
       "Sid": "VozPolly",
       "Effect": "Allow",
       "Action": "polly:SynthesizeSpeech",
       "Resource": "*"
+    },
+    {
+      "Sid": "LogsCloudWatch",
+      "Effect": "Allow",
+      "Action": ["logs:CreateLogGroup", "logs:CreateLogStream", "logs:PutLogEvents"],
+      "Resource": "arn:aws:logs:us-east-2:118645514708:log-group:/aws/lambda/senal-copiloto:*"
     }
   ]
 }
