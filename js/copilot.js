@@ -53,7 +53,7 @@ export const VOZ_ENTIDAD = {
   e02: 'No parpadees.',
   e03: 'Esta radio no es tuya.',
   e04: 'Te estuve esperando.',
-  e05: 'Quédate quieto. Así.',
+  e05: 'Quédate quieto.',
   e06: 'Otra vez llegas hasta aquí.',
   e07: 'Es tu primera vez. Se nota.',
   e08: 'Esos fusibles no te van a servir.',

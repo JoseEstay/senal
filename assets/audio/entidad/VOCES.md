@@ -14,7 +14,7 @@ Para cambiar una frase: graba el audio nuevo, guárdalo aquí con el mismo nombr
 | e02 | No parpadees. | `e02.mp3` | 1.3 s |
 | e03 | Esta radio no es tuya. | `e03.mp3` | 1.5 s |
 | e04 | Te estuve esperando. | `e04.mp3` | 1.3 s |
-| e05 | Quédate quieto. Así. | `e05.mp3` | 2.4 s |
+| e05 | Quédate quieto. | `e05.mp3` | 1.5 s |
 | e06 | Otra vez llegas hasta aquí. | `e06.mp3` | 1.7 s |
 | e07 | Es tu primera vez. Se nota. | `e07.mp3` | 2.6 s |
 | e08 | Esos fusibles no te van a servir. | `e08.mp3` | 2.2 s |
