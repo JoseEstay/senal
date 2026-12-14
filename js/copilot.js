@@ -188,6 +188,11 @@ export class Copilot {
 
   /** 0..1 — cuánto miente ahora mismo. Sube con el progreso. */
   get engano() {
+    const tabla = CONFIG.DECEPTION_TABLA;
+    if (Array.isArray(tabla) && tabla.length) {
+      const i = Math.max(0, Math.min(tabla.length - 1, this.game.fusesCollected));
+      return tabla[i];
+    }
     const p = this.game.fusesCollected / CONFIG.TOTAL_FUSIBLES;
     return CONFIG.DECEPTION_START + (CONFIG.DECEPTION_END - CONFIG.DECEPTION_START) * p;
   }

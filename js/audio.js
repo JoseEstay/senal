@@ -91,13 +91,13 @@ export class AudioEngine {
     // Capa principal: 97 s con los gritos lejanos dentro. Lo bastante larga
     // para que no se reconozca el bucle durante una partida entera.
     this.ambGain = ctx.createGain();
-    this.ambGain.gain.value = 0.55;
+    this.ambGain.gain.value = 0.75;
     this.ambGain.connect(this.master);
     this._bucleFuente('ambiente', this.ambGain);
     // Capa secundaria, baja y a otra velocidad: su ciclo no coincide con el
     // de la principal, así que la combinación tarda muchísimo en repetirse.
     const gB = ctx.createGain();
-    gB.gain.value = 0.17;
+    gB.gain.value = 0.24;
     gB.connect(this.master);
     this._bucleFuente('ambienteB', gB, 0.85);
 

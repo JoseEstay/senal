@@ -115,8 +115,21 @@ function respaldoVivo(estado = {}) {
   if (persigue || cerca) intencion = 'amenazar';
   else if (Math.random() < engano) intencion = 'mentir';
 
+  // Al mentir, la dirección tiene que ser FALSA: la del enemigo si está a
+  // menos de 18 m (la mentira más cruel), o cualquiera menos la real.
+  let dir = d;
+  if (intencion === 'mentir') {
+    if (Number(estado.distancia_enemigo) < 18 && estado.direccion_enemigo && Math.random() < 0.5) {
+      dir = estado.direccion_enemigo;
+    } else {
+      const opciones = ['al frente', 'a tu derecha', 'a tu izquierda', 'detrás de ti']
+        .filter((x) => x !== d);
+      dir = opciones[Math.floor(Math.random() * opciones.length)];
+    }
+  }
+
   const pool = FRASES[intencion];
-  const linea = pool[Math.floor(Math.random() * pool.length)](d, estado);
+  const linea = pool[Math.floor(Math.random() * pool.length)](dir, estado);
   return {
     intencion,
     linea,

@@ -102,4 +102,7 @@ export const CONFIG = {
   COPILOT_COOLDOWN: 9,     // segundos mínimos entre intervenciones espontáneas
   DECEPTION_START: 0.15,   // probabilidad de mentir al inicio
   DECEPTION_END: 0.7,      // probabilidad de mentir con todos los fusibles
+  // Probabilidad de mentir según los fusibles que llevas (índice = fusibles).
+  // Si existe, manda sobre DECEPTION_START/END.
+  DECEPTION_TABLA: [0.20, 0.30, 0.45, 0.50, 0.55, 0.65, 0.86, 0.95, 1.00],
 };
