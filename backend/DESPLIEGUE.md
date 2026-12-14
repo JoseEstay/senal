@@ -117,7 +117,7 @@ Clase 4: serverless, se paga solo por el tiempo de ejecución.
 | `MODEL_ID` | `amazon.nova-lite-v1:0` |
 | `POLLY_VOICE` | `Miguel` |
 | `POLLY_ENGINE` | `standard` |
-| `POLLY_SAMPLE_RATE` | `8000` |
+| `POLLY_SAMPLE_RATE` | `22050` |
 | `USE_POLLY` | `true` |
 
 > **Ohio no tiene el motor neural de Polly.** En la consola de Polly en
@@ -126,8 +126,8 @@ Clase 4: serverless, se paga solo por el tiempo de ejecución.
 > no `Sergio`, que es neural. El Lambda además reintenta en estándar si el
 > motor configurado falla, así que no se rompe aunque te equivoques.
 >
-> Los 8000 Hz son a propósito: es calidad telefónica, y suena a radio de
-> verdad. Súbelo a `16000` si lo quieres más limpio.
+> 22050 Hz deja la voz estándar bastante más natural. Si la quieres con
+> sonido de radio/teléfono, bájalo a `8000`.
 
 ### Probar la Lambda sola
 

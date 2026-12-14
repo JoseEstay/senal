@@ -86,7 +86,11 @@ export class UI {
   }
 
   /** Subtítulo de radio con efecto de tecleo. */
-  radio(text, intencion = 'guiar') {
+  /**
+   * Muestra una línea en la radio. Si se pasa duracion (segundos de audio), el
+   * texto se escribe al mismo ritmo que la voz y se queda hasta que termina.
+   */
+  radio(text, intencion = 'guiar', duracion = 0) {
     clearTimeout(this._radioTimer);
     clearInterval(this._typeTimer);
     this.el.radio.classList.remove('hidden');
@@ -95,6 +99,9 @@ export class UI {
     // Cuando habla la entidad, el canal deja de identificarse
     this.el.radioTag.textContent = intencion === 'entidad' ? '— — —' : 'RADIO';
     this.el.radioText.textContent = '';
+    // Sin duración conocida: unos 75 ms por letra, el ritmo de una voz hablada.
+    const total = duracion > 0 ? duracion * 1000 : text.length * 75;
+    const paso = Math.max(15, Math.min(120, (total * 0.92) / Math.max(1, text.length)));
     let i = 0;
     this._typeTimer = setInterval(() => {
       this.el.radioText.textContent = text.slice(0, ++i);
@@ -103,9 +110,9 @@ export class UI {
         this._radioTimer = setTimeout(() => {
           this.el.radio.classList.add('hidden');
           this.setEntity(false);
-        }, 3200);
+        }, 1800);
       }
-    }, 22);
+    }, paso);
   }
 
   gameOver(won, stats) {

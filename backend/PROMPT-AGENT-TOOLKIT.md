@@ -45,7 +45,7 @@ PASOS
      MODEL_ID          = amazon.nova-lite-v1:0
      POLLY_VOICE       = Miguel
      POLLY_ENGINE      = standard
-     POLLY_SAMPLE_RATE = 8000
+     POLLY_SAMPLE_RATE = 22050
      USE_POLLY         = true
 
 4. Crea una HTTP API en API Gateway llamada "senal-api"

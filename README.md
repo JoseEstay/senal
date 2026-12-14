@@ -81,15 +81,17 @@ API Gateway · HTTP API senal-api  (límite: 10 peticiones/s, ráfaga 20)
 | **Lambda**          | Comunidad: valida y guarda notas y ranking | `senal-comunidad` · Node 22 · arm64      |
 | **DynamoDB**        | Notas de los muertos y ranking            | tabla `senal-comunidad`, on-demand, TTL  |
 | **Bedrock**         | El cerebro del copiloto                   | `amazon.nova-lite-v1:0`                  |
-| **Polly**           | La voz                                    | `Miguel`, es-US, motor estándar, 8000 Hz |
+| **Polly**           | La voz                                    | `Miguel`, es-US, estándar, 22050 Hz, SSML |
 | **IAM**             | Permisos acotados, sin llaves en el código | un rol por Lambda                        |
 | **CloudWatch**      | Logs de las funciones                     | `/aws/lambda/senal-*`                    |
 
 Región: **us-east-2 (Ohio)**.
 
-### Por qué los 8000 Hz
+### La voz
 
-Es calidad telefónica, a propósito. La ficción es una radio, y el motor estándar de Polly suena más plano que el neural. Para una IA que va a traicionarte, una voz cálida sería un error.
+En us-east-2 no hay voces neurales en español: solo el motor estándar. Para que no suene a robot, el Lambda pide el audio a **22050 Hz** (a 8000 Hz sonaba a teléfono) y le pasa el texto en **SSML**: respiraciones suaves entre frases (`auto-breaths`), voz suave (`phonation="soft"`), velocidad casi normal y una pausa breve tras cada frase. Las líneas tienen entre 15 y 35 palabras, y el copiloto interviene cada 9 s como mínimo (`COPILOT_COOLDOWN`).
+
+**Todo lo que sale en la radio lo dice Miguel, palabra por palabra.** Además de las líneas del copiloto, el Lambda tiene un modo voz (`{ "texto": "...", "estilo": "radio" | "entidad" }`) que solo pasa el texto por Polly. El juego lo usa para los avisos (fusible, batería, muerte) y para la entidad, que habla con la misma voz más grave y lenta. El subtítulo aparece cuando empieza el audio y se escribe al ritmo de su duración real, así que lo que lees es lo que oyes. Si Polly no responde, la misma línea la dice la voz del navegador.
 
 ### Por qué la salida es estructurada
 

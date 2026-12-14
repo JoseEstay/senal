@@ -45,36 +45,78 @@ const FRASES = {
 
 // Lo que dice LA ENTIDAD cuando te tiene delante. No da direcciones: te
 // recuerda que te está viendo, y que sabe lo que acabas de hacer.
+// Cada frase de la entidad tiene un código: es el nombre de su audio grabado en
+// assets/audio/entidad/<código>.mp3. Si el audio no está, la dice Polly.
+// Las frases con dos versiones eligen la que corresponde a tu partida.
+export const VOZ_ENTIDAD = {
+  e01: 'Sigue mirándome.',
+  e02: 'No parpadees.',
+  e03: 'Esta radio no es tuya.',
+  e04: 'Te estuve esperando.',
+  e05: 'Quédate quieto. Así.',
+  e06: 'Otra vez llegas hasta aquí.',
+  e07: 'Es tu primera vez. Se nota.',
+  e08: 'Esos fusibles no te van a servir.',
+  e09: 'Todavía no tienes nada.',
+  e10: 'Yo también sé dónde está lo que buscas.',
+  e11: 'Tu luz se apaga. La mía no.',
+  e12: 'Apaga esa linterna.',
+  e13: '¿De verdad le crees a esa voz?',
+  e14: 'Estás dando vueltas. Lo veo.',
+  e15: 'Sé hacia dónde vas.',
+  e16: 'Ya estuviste aquí.',
+  e17: 'Este pasillo es nuevo para ti.',
+  e18: 'Te quedaste quieto antes. Te vi.',
+  e19: 'No dejas de moverte.',
+  c01: 'Corre. Me gusta cuando corren.',
+  c02: 'Ya no me voy a ir.',
+  c03: 'Te di dos oportunidades.',
+  c04: 'Estoy detrás de ti. Siempre estuve.',
+  c05: 'No mires atrás. Peor para ti.',
+  c06: 'Tu luz se apaga. Falta poco.',
+  c07: 'Esa linterna me dice dónde estás.',
+  c08: 'Suelta esos fusibles. No vas a usarlos.',
+  c09: 'No tienes nada. Ni siquiera tiempo.',
+  c10: 'La salida está abierta. No vas a llegar.',
+  c11: 'No hay salida todavía. Lo sabes.',
+  c12: 'Ya corriste por aquí. Te estoy esperando más adelante.',
+  c13: 'Este pasillo no va a ninguna parte.',
+  c14: 'Otra vez. Siempre acabas aquí.',
+  c15: 'La primera vez siempre es la más corta.',
+};
+
 const ENTIDAD = [
-  () => 'Sigue mirándome.',
-  () => 'No parpadees.',
-  () => 'Esta radio no es tuya.',
-  () => 'Te estuve esperando.',
-  () => 'Quédate quieto. Así.',
-  (e) => (e.muertes > 0 ? `Van ${e.muertes} veces que llegas hasta aquí.` : 'Es tu primera vez. Se nota.'),
-  (e) => (e.fusibles_recogidos > 0 ? `Llevas ${e.fusibles_recogidos}. No te servirán.` : 'Todavía no tienes nada.'),
-  (e) => `Yo también sé que está ${e.direccion_objetivo}.`,
-  (e) => (e.bateria < 0.4 ? 'Tu luz se apaga. La mía no.' : 'Apaga esa linterna.'),
-  () => '¿De verdad le crees a esa voz?',
-  (e) => (e.dando_vueltas ? 'Estás dando vueltas. Lo veo.' : 'Sé hacia dónde vas.'),
-  (e) => (e.ya_pasaste_por_aqui ? 'Ya estuviste aquí. Dos veces.' : 'Este pasillo es nuevo para ti.'),
-  (e) => (e.mas_quieto_que_estuvo > 6 ? 'Te quedaste quieto antes. Te vi.' : 'No dejas de moverte.'),
+  () => 'e01',
+  () => 'e02',
+  () => 'e03',
+  () => 'e04',
+  () => 'e05',
+  (e) => (e.muertes > 0 ? 'e06' : 'e07'),
+  (e) => (e.fusibles_recogidos > 0 ? 'e08' : 'e09'),
+  () => 'e10',
+  (e) => (e.bateria < 0.4 ? 'e11' : 'e12'),
+  () => 'e13',
+  (e) => (e.dando_vueltas ? 'e14' : 'e15'),
+  (e) => (e.ya_pasaste_por_aqui ? 'e16' : 'e17'),
+  (e) => (e.mas_quieto_que_estuvo > 6 ? 'e18' : 'e19'),
 ];
 
 // Lo que dice MIENTRAS TE CAZA. No negocia ni amenaza en abstracto: narra lo
 // que estás haciendo, para que sepas que te ve todo el rato y correr no sirva.
 const CAZA = [
-  () => 'Corre. Me gusta cuando corren.',
-  () => 'Ya no me voy a ir.',
-  () => 'Te di dos oportunidades.',
-  () => 'Estoy detrás de ti. Siempre estuve.',
-  () => 'No mires atrás. Peor para ti.',
-  (e) => (e.bateria < 0.4 ? 'Tu luz se apaga. Falta poco.' : 'Esa linterna me dice dónde estás.'),
-  (e) => (e.fusibles_recogidos > 0 ? `Suelta los ${e.fusibles_recogidos}. No vas a usarlos.` : 'No tienes nada. Ni siquiera tiempo.'),
-  (e) => (e.salida_abierta ? 'La salida está abierta. No vas a llegar.' : 'No hay salida todavía. Lo sabes.'),
-  (e) => (e.ya_pasaste_por_aqui ? 'Ya corriste por aquí. Te estoy esperando más adelante.' : 'Este pasillo no va a ninguna parte.'),
-  (e) => (e.muertes > 0 ? 'Otra vez. Siempre acabas aquí.' : 'La primera vez siempre es la más corta.'),
+  () => 'c01',
+  () => 'c02',
+  () => 'c03',
+  () => 'c04',
+  () => 'c05',
+  (e) => (e.bateria < 0.4 ? 'c06' : 'c07'),
+  (e) => (e.fusibles_recogidos > 0 ? 'c08' : 'c09'),
+  (e) => (e.salida_abierta ? 'c10' : 'c11'),
+  (e) => (e.ya_pasaste_por_aqui ? 'c12' : 'c13'),
+  (e) => (e.muertes > 0 ? 'c14' : 'c15'),
 ];
+
+const RUTA_VOZ_ENTIDAD = 'assets/audio/entidad/';
 
 const EVENTOS = {
   inicio: () => `Estás despierto. Hay ${CONFIG.TOTAL_FUSIBLES} fusibles en este nivel. Tráelos y abro la salida.`,
@@ -117,7 +159,7 @@ function sanear(texto) {
   if (typeof texto !== 'string') return null;
   const limpio = texto.replace(/[\u0000-\u001F\u007F]/g, ' ').replace(/\s+/g, ' ').trim();
   if (!limpio) return null;
-  return limpio.length > 180 ? limpio.slice(0, 177) + '...' : limpio;
+  return limpio.length > 260 ? limpio.slice(0, 257) + '...' : limpio;
 }
 
 /** Valida el esquema fijo. Devuelve null si no cumple. */
@@ -141,6 +183,7 @@ export class Copilot {
     this.ultimaIntencion = null;
     this.mentirasDichas = 0;
     this.online = !!CONFIG.COPILOT_ENDPOINT;
+    this.precargarVozEntidad();
   }
 
   /** 0..1 — cuánto miente ahora mismo. Sube con el progreso. */
@@ -264,43 +307,115 @@ export class Copilot {
     }
   }
 
+  /** Pide a Polly (Lambda en modo voz) el audio exacto de una línea. */
+  async vozPolly(linea, estilo = 'radio') {
+    if (!this.online) return null;
+    const ctrl = new AbortController();
+    const t = setTimeout(() => ctrl.abort(), CONFIG.COPILOT_TIMEOUT_MS);
+    try {
+      const res = await fetch(CONFIG.COPILOT_ENDPOINT, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ texto: linea, estilo }),
+        signal: ctrl.signal,
+      });
+      if (!res.ok) return null;
+      const data = await res.json();
+      return typeof data.audio === 'string' ? data.audio : null;
+    } catch {
+      return null;
+    } finally {
+      clearTimeout(t);
+    }
+  }
+
+  /**
+   * Dice una línea por radio: el subtítulo aparece cuando empieza la voz y
+   * avanza a su ritmo, así lo que se lee es exactamente lo que dice Miguel.
+   * Si no hay audio de Polly, cae a la voz del navegador con el mismo texto.
+   */
+  locutar(linea, intencion, audio, opts = {}) {
+    const turno = (this._turno = (this._turno || 0) + 1);
+    const fin = () => { if (this._turno === turno) this.hablando = false; };
+    if (audio) {
+      this.game.audio.speakFromUrl(audio, fin,
+        (dur) => { if (this._turno === turno) this.game.ui.radio(linea, intencion, dur); },
+        { static: opts.static });
+    } else {
+      this.game.ui.radio(linea, intencion);
+      this.game.audio.speak(linea, fin, opts.navegador || {});
+    }
+  }
+
   /** Dice una frase concreta, saltándose el cerebro (eventos del juego). */
-  decir(texto, intencion = 'guiar') {
+  async decir(texto, intencion = 'guiar') {
     if (this.hablando) return;
     const limpio = sanear(texto);
     if (!limpio) return;
     this.hablando = true;
     this.cooldown = CONFIG.COPILOT_COOLDOWN;
-    this.game.ui.radio(limpio, intencion);
-    this.game.audio.speak(limpio, () => { this.hablando = false; });
+    const antes = this._turno;
+    const audio = await this.vozPolly(limpio, 'radio');
+    if (this._turno !== antes) return;   // la entidad tomó el canal mientras tanto
+    this.locutar(limpio, intencion, audio);
   }
 
   /**
-   * LA ENTIDAD secuestra el canal. Otra voz, más grave y más lenta, y el
+   * LA ENTIDAD secuestra el canal. Con su propia voz grabada, y el
    * subtítulo deja de decir RADIO. Corta lo que esté diciendo el copiloto:
    * cuando ella habla, él se calla.
    */
-  hablaLaEntidad() {
-    const estado = this.construirEstado();
-    const linea = sanear(elegir(ENTIDAD, this.rng)(estado));
-    if (!linea) return;
+  async hablaLaEntidad() {
+    const id = elegir(ENTIDAD, this.rng)(this.construirEstado());
     this.hablando = true;
     this.cooldown = Math.max(this.cooldown, 9);
-    this.game.ui.radio(linea, 'entidad');
-    this.game.audio.speak(linea, () => { this.hablando = false; },
-      { pitch: 0.1, rate: 0.72, static: 0.11 });
+    await this._vozEntidad(id, { static: 0.11, navegador: { pitch: 0.1, rate: 0.72, static: 0.11 } });
+  }
+
+  /**
+   * La entidad tiene su propia voz grabada (assets/audio/entidad/<id>.mp3).
+   * Si ese audio no existe o no cargó, la frase la dice Polly en modo entidad,
+   * y si tampoco hay red, la voz del navegador. Nunca se queda muda.
+   */
+  async _vozEntidad(id, opts) {
+    const linea = sanear(VOZ_ENTIDAD[id] || '');
+    if (!linea) { this.hablando = false; return; }
+    const grabado = await this._grabacionEntidad(id);
+    const audio = grabado || await this.vozPolly(linea, 'entidad');
+    this.locutar(linea, 'entidad', audio, opts);
+  }
+
+  /** Devuelve la ruta del audio grabado si existe (se comprueba una sola vez por frase). */
+  _grabacionEntidad(id) {
+    this._grabaciones ??= new Map();
+    if (!this._grabaciones.has(id)) {
+      const url = `${RUTA_VOZ_ENTIDAD}${id}.mp3`;
+      this._grabaciones.set(id, new Promise((ok) => {
+        const a = new Audio();
+        const fin = (v) => { a.oncanplaythrough = a.onerror = null; clearTimeout(t); ok(v); };
+        // Si solo tarda (red lenta, carga inicial), esta vez habla Polly y la
+        // próxima se vuelve a intentar. Si el archivo no existe, se recuerda.
+        const t = setTimeout(() => { this._grabaciones.delete(id); fin(null); }, 4000);
+        a.oncanplaythrough = () => fin(url);
+        a.onerror = () => fin(null);
+        a.preload = 'auto';
+        a.src = url;
+      }));
+    }
+    return this._grabaciones.get(id);
+  }
+
+  /** Precarga las grabaciones de la entidad para que no haya pausa al hablar. */
+  precargarVozEntidad() {
+    for (const id of Object.keys(VOZ_ENTIDAD)) this._grabacionEntidad(id);
   }
 
   /** Habla mientras te persigue: la misma voz grave, pero sin pausa larga. */
-  hablaLaEntidadCaza() {
-    const estado = this.construirEstado();
-    const linea = sanear(elegir(CAZA, this.rng)(estado));
-    if (!linea) return;
+  async hablaLaEntidadCaza() {
+    const id = elegir(CAZA, this.rng)(this.construirEstado());
     this.hablando = true;
     this.cooldown = Math.max(this.cooldown, 5);
-    this.game.ui.radio(linea, 'entidad');
-    this.game.audio.speak(linea, () => { this.hablando = false; },
-      { pitch: 0.1, rate: 0.82, static: 0.16 });
+    await this._vozEntidad(id, { static: 0.16, navegador: { pitch: 0.1, rate: 0.82, static: 0.16 } });
   }
 
   evento(nombre) {
@@ -315,17 +430,16 @@ export class Copilot {
     if (this.hablando) return;
     const estado = this.construirEstado();
     let respuesta = null;
+    const antes = this._turno;
     if (this.online) respuesta = await this.cerebroRemoto(estado);
+    if (this._turno !== antes) return;   // la entidad tomó el canal mientras tanto
     if (!respuesta) respuesta = validarRespuesta(this.cerebroLocal(estado));
     if (!respuesta) respuesta = { intencion: 'guiar', linea: elegir(RESPALDO, this.rng), confianza: 0.2 };
 
     this.ultimaIntencion = respuesta.intencion;
     this.hablando = true;
     this.cooldown = CONFIG.COPILOT_COOLDOWN;
-    this.game.ui.radio(respuesta.linea, respuesta.intencion);
-    const fin = () => { this.hablando = false; };
-    if (respuesta.audio) this.game.audio.speakFromUrl(respuesta.audio, fin);
-    else this.game.audio.speak(respuesta.linea, fin);
+    this.locutar(respuesta.linea, respuesta.intencion, respuesta.audio);
   }
 
   update(dt) {

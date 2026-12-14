@@ -99,7 +99,7 @@ export const CONFIG = {
   LUNGE_TIME: 2.2,            // cuánto dura la embestida
 
   // --- Copiloto ---
-  COPILOT_COOLDOWN: 14,    // segundos mínimos entre intervenciones espontáneas
+  COPILOT_COOLDOWN: 9,     // segundos mínimos entre intervenciones espontáneas
   DECEPTION_START: 0.15,   // probabilidad de mentir al inicio
   DECEPTION_END: 0.7,      // probabilidad de mentir con todos los fusibles
 };

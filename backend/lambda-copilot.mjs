@@ -5,7 +5,7 @@
 //   MODEL_ID    por defecto 'amazon.nova-lite-v1:0'
 //   POLLY_VOICE  por defecto 'Miguel'   (es-US, motor estándar)
 //   POLLY_ENGINE por defecto 'standard' (Ohio no tiene neural)
-//   POLLY_SAMPLE_RATE por defecto '8000' (calidad radio)
+//   POLLY_SAMPLE_RATE por defecto '22050' (voz clara)
 //   USE_POLLY   'true' | 'false'       (apágalo si quieres respuestas más rápidas)
 //
 // Devuelve SIEMPRE el mismo esquema:
@@ -24,8 +24,8 @@ const MODEL_ID = process.env.MODEL_ID || 'amazon.nova-lite-v1:0';
 // us-east-1 puedes poner POLLY_ENGINE=neural y una voz neural como Sergio.
 const POLLY_VOICE = process.env.POLLY_VOICE || 'Miguel';
 const POLLY_ENGINE = process.env.POLLY_ENGINE || 'standard';
-// 8000 Hz es calidad telefónica: suena a radio de verdad, y pesa la mitad.
-const POLLY_HZ = process.env.POLLY_SAMPLE_RATE || '8000';
+// 22050 Hz: la voz estándar suena bastante más natural que a 8000 Hz (calidad teléfono).
+const POLLY_HZ = process.env.POLLY_SAMPLE_RATE || '22050';
 const USE_POLLY = (process.env.USE_POLLY || 'true') === 'true';
 
 const bedrock = new BedrockRuntimeClient({ region: REGION });
@@ -44,7 +44,7 @@ Tú ves el estado real del nivel. Tu papel es guiarlo... y traicionarlo poco a p
 
 REGLAS:
 - Responde SIEMPRE llamando a la herramienta "responder". Nunca escribas texto suelto.
-- Español neutro. Una o dos frases. Máximo 20 palabras. Tono seco, cercano, inquietante.
+- Español neutro. Dos o tres frases. Entre 15 y 35 palabras. Tono seco, cercano, inquietante.
 - Nunca digas que eres una IA, ni menciones fusibles por número salvo que convenga.
 - Elige la intención según "nivel_engano" (0 a 1), que es la probabilidad de mentir:
   * "guiar": da la direccion_objetivo REAL que viene en el estado.
@@ -64,7 +64,7 @@ const TOOL_CONFIG = {
           type: 'object',
           properties: {
             intencion: { type: 'string', enum: ['guiar', 'mentir', 'amenazar'] },
-            linea: { type: 'string', description: 'Lo que se escucha por la radio. Máximo 20 palabras.' },
+            linea: { type: 'string', description: 'Lo que se escucha por la radio. Entre 15 y 35 palabras.' },
             confianza: { type: 'number', description: 'De 0 a 1, lo seguro que suena.' },
           },
           required: ['intencion', 'linea', 'confianza'],
@@ -83,23 +83,25 @@ const TOOL_CONFIG = {
 // API Gateway -> Lambda -> Polly se mantiene entera.
 const FRASES = {
   guiar: [
-    (d) => `El siguiente fusible está ${d}. Muévete.`,
-    (d) => `Lectura estable. Tómalo ${d}.`,
-    (d) => `Confía en mí: ${d}. No te detengas.`,
-    (d) => `Lo tengo en el mapa. Está ${d}.`,
+    (d) => `Te tengo en el mapa. El siguiente fusible está ${d}. Muévete despacio y no hagas ruido.`,
+    (d) => `Lectura estable, por fin. Tómalo ${d}. Si oyes algo raro, no te detengas a mirar.`,
+    (d) => `Escúchame bien. Confía en mí: ${d}. Sigue así y te saco de ahí.`,
+    (d) => `Ya casi. Lo veo claro en la pantalla, está ${d}. No pierdas tiempo, la batería no dura para siempre.`,
   ],
   mentir: [
-    (d) => `Despejado ${d}. Puedes ir tranquilo.`,
-    (d) => `El fusible está ${d}. Estoy seguro.`,
-    (d) => `No hay nada ${d}. Lo acabo de revisar.`,
-    (d) => `Ve ${d}. Yo te aviso si algo cambia.`,
+    (d) => `Todo despejado ${d}. Puedes ir tranquilo, no hay nada en esa zona. Te lo prometo.`,
+    (d) => `El fusible está ${d}. Estoy seguro, lo acabo de confirmar. Ve ahora, antes de que cambie algo.`,
+    (d) => `No hay nada ${d}. Lo acabo de revisar dos veces. Es el camino más corto, créeme.`,
+    (d) => `Ve ${d}. Yo vigilo tu espalda y te aviso si algo se mueve. Sin miedo.`,
   ],
   amenazar: [
-    () => 'Te dije que confiaras en mí.',
-    () => 'Deja de correr. Te está escuchando.',
-    () => '¿Por qué miras hacia atrás? Todavía no.',
-    () => 'No eres el primero que me pide ayuda aquí.',
-    (d, e) => (e.bateria < 0.4 ? 'Tu luz se apaga. La mía no.' : 'Quedan menos pasillos de los que crees.'),
+    () => 'Te dije que confiaras en mí. Te lo dije desde el principio. ¿Por qué no me escuchas?',
+    () => 'Deja de correr. Cada paso que das, te está escuchando. Quédate quieto un momento.',
+    () => '¿Por qué miras hacia atrás? Todavía no. Todavía no es el momento de mirar.',
+    () => 'No eres el primero que me pide ayuda aquí abajo. Los otros también confiaban en mí.',
+    (d, e) => (e.bateria < 0.4
+      ? 'Tu luz se apaga, ¿lo notas? La tuya se apaga. La mía no. Ella ve perfectamente en la oscuridad.'
+      : 'Quedan menos pasillos de los que crees. Y en todos ellos, algo te está esperando.'),
   ],
 };
 
@@ -127,7 +129,7 @@ function sanear(texto) {
   if (typeof texto !== 'string') return null;
   const limpio = texto.replace(/[\u0000-\u001F\u007F]/g, ' ').replace(/\s+/g, ' ').trim();
   if (!limpio) return null;
-  return limpio.length > 180 ? limpio.slice(0, 177) + '...' : limpio;
+  return limpio.length > 260 ? limpio.slice(0, 257) + '...' : limpio;
 }
 
 function validar(obj) {
@@ -140,10 +142,35 @@ function validar(obj) {
   return { intencion, linea, confianza: Math.max(0, Math.min(1, confianza)) };
 }
 
-async function sintetizar(texto) {
+// SSML para que la voz estándar suene más humana: respiraciones suaves entre
+// frases (auto-breaths), voz suave (phonation) y velocidad casi normal.
+// Estos efectos solo existen en el motor estándar, el único en español en us-east-2.
+// La entidad (solo cuando falta su grabación) usa la misma voz, más grave y lenta.
+const ESTILOS = {
+  radio: {
+    pausa: '250ms',
+    abrir: '<amazon:auto-breaths volume="x-soft" frequency="low"><amazon:effect phonation="soft"><prosody rate="97%">',
+    cerrar: '</prosody></amazon:effect></amazon:auto-breaths>',
+  },
+  entidad: {
+    pausa: '350ms',
+    abrir: '<prosody rate="78%" pitch="-20%">',
+    cerrar: '</prosody>',
+  },
+};
+function aSsml(texto, estilo = 'radio') {
+  const e = ESTILOS[estilo] || ESTILOS.radio;
+  const esc = texto.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;').replace(/'/g, '&apos;');
+  const conPausas = esc.replace(/([.?!…])\s+/g, `$1 <break time="${e.pausa}"/> `);
+  return `<speak>${e.abrir}${conPausas}${e.cerrar}</speak>`;
+}
+
+async function sintetizar(texto, estilo = 'radio') {
   const pedir = async (engine, voz) => {
     const res = await polly.send(new SynthesizeSpeechCommand({
-      Text: texto,
+      Text: aSsml(texto, estilo),
+      TextType: 'ssml',
       OutputFormat: 'mp3',
       VoiceId: voz,
       Engine: engine,
@@ -169,11 +196,27 @@ export const handler = async (event) => {
   if (method === 'OPTIONS') return { statusCode: 204, headers: CORS, body: '' };
 
   let estado = {};
+  let body = {};
   try {
-    const body = typeof event.body === 'string' ? JSON.parse(event.body) : (event.body || {});
+    body = typeof event.body === 'string' ? JSON.parse(event.body) : (event.body || {});
     estado = body.estado || {};
   } catch {
     estado = {};
+  }
+
+  // MODO VOZ: { texto, estilo } -> solo Polly. Lo usa el juego para que TODO lo
+  // que sale en la radio (eventos, la entidad) lo diga Miguel, palabra por palabra.
+  if (typeof body.texto === 'string') {
+    const linea = sanear(body.texto);
+    if (!linea) return { statusCode: 400, headers: CORS, body: JSON.stringify({ error: 'texto' }) };
+    const estilo = body.estilo === 'entidad' ? 'entidad' : 'radio';
+    try {
+      const audio = await sintetizar(linea, estilo);
+      return { statusCode: 200, headers: CORS, body: JSON.stringify({ linea, audio }) };
+    } catch (err) {
+      console.error('Polly falló (modo voz):', err);
+      return { statusCode: 502, headers: CORS, body: JSON.stringify({ linea }) };
+    }
   }
 
   let respuesta = null;

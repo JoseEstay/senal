@@ -31,7 +31,7 @@ aws lambda create-function \
   --zip-file fileb://funcion.zip \
   --memory-size 512 \
   --timeout 15 \
-  --environment 'Variables={MODEL_ID=amazon.nova-lite-v1:0,POLLY_VOICE=Miguel,POLLY_ENGINE=standard,POLLY_SAMPLE_RATE=8000,USE_POLLY=true}' \
+  --environment 'Variables={MODEL_ID=amazon.nova-lite-v1:0,POLLY_VOICE=Miguel,POLLY_ENGINE=standard,POLLY_SAMPLE_RATE=22050,USE_POLLY=true}' \
   --region "$REGION" \
   --output text --query 'FunctionArn'
 

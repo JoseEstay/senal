@@ -579,6 +579,7 @@ export class AudioEngine {
    * Cuando conectes Polly, usa speakFromUrl() en su lugar.
    */
   speak(text, onEnd, opts = {}) {
+    this.callar();
     this.radioStatic(true, opts.static ?? 0.055);
     const finish = () => { this.radioStatic(false); if (onEnd) onEnd(); };
     if (!('speechSynthesis' in window)) {
@@ -604,13 +605,41 @@ export class AudioEngine {
     }
   }
 
-  /** Reproduce audio de Polly (base64 mp3 devuelto por el Lambda). */
-  speakFromUrl(dataUrl, onEnd) {
-    this.radioStatic(true, 0.03);
+  /** Corta la voz que esté sonando (Polly o navegador). */
+  callar() {
+    if (this._voz) {
+      const v = this._voz;
+      this._voz = null;
+      v.onended = v.onerror = null;
+      v.pause();
+    }
+    try { if ('speechSynthesis' in window) window.speechSynthesis.cancel(); } catch { /* nada */ }
+  }
+
+  /**
+   * Reproduce audio de Polly (base64 mp3 devuelto por el Lambda).
+   * onStart(segundos) se llama justo cuando empieza a sonar, con la duración real,
+   * para que el subtítulo aparezca y avance al mismo ritmo que la voz.
+   */
+  speakFromUrl(dataUrl, onEnd, onStart, opts = {}) {
+    this.callar();
     const a = new Audio(dataUrl);
-    const finish = () => { this.radioStatic(false); if (onEnd) onEnd(); };
+    this._voz = a;
+    let fin = false;
+    const finish = () => {
+      if (fin) return;
+      fin = true;
+      if (this._voz === a) this._voz = null;
+      this.radioStatic(false);
+      if (onEnd) onEnd();
+    };
     a.onended = finish;
     a.onerror = finish;
+    a.onplaying = () => {
+      a.onplaying = null;
+      this.radioStatic(true, opts.static ?? 0.03);
+      if (onStart) onStart(Number.isFinite(a.duration) ? a.duration : 0);
+    };
     a.play().catch(finish);
   }
 }
