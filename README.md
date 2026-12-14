@@ -3,7 +3,7 @@
 Juego de terror psicológico en primera persona, en el navegador, con un copiloto de IA que te guía por radio **y te miente cada vez más**.
 
 **Hackathon AWS desde Cero** · Código Facilito · diciembre 2026
-Retos: **1 · Copilotos inteligentes** + **4 · Videojuegos**
+Reto: **4 · Videojuegos**, con un copiloto de IA en el centro (**1 · Copilotos inteligentes**)
 
 - **Demo en línea:** https://senal-reto-4.amplify.app/
 - **Repositorio:** https://github.com/JoseEstay/senal
@@ -28,11 +28,11 @@ Eso deja al jugador atrapado entre dos miedos. No puedes mirarla para siempre: s
 
 ### Las tres apariciones
 
-Cuando llevas un rato tranquilo y no la ves, **se teletransporta delante de tu cara**. Se queda un segundo, y se va lejos.
+En cuanto apartas la vista, puede **teletransportarse delante de tu cara**. Un golpe, un grito, y vuelve exactamente al sitio donde estaba. Pero se queda con tu radio: durante medio minuto es ella la que te habla, desde lejos.
 
 La segunda vez, igual.
 
-La tercera te mata sin aviso.
+La tercera no vuelve. Te caza, más rápida que tú corriendo, y no deja de hablarte mientras huyes.
 
 El jugador no sabe que son tres. Solo aprende que esa calma significa algo.
 
@@ -42,39 +42,48 @@ Cuando te tiene delante, **secuestra tu radio**. Otra voz, más grave y más len
 
 Ahí está el nudo: dos voces en el mismo canal, una que miente para perderte y otra que dice la verdad para aterrarte.
 
+### Los que cayeron antes
+
+Al morir puedes **dejar una nota en el lugar exacto donde caíste**. El próximo jugador que pase por ahí ve una mancha en el suelo y lee lo que dejaste: un aviso, una pista o una mentira. Desde la pantalla de inicio se ve también **quién llegó más lejos**.
+
+Las notas también pueden mentir. Así, la desconfianza que el juego te enseña con la radio pasa a los otros jugadores.
+
 ---
 
 ## Los retos que resuelve
 
 **Reto 1 · Copilotos inteligentes.** El copiloto no es un chatbot pegado al juego: recibe el estado real del nivel (posición, ruta al objetivo, distancia y dirección del enemigo, batería, muertes, patrón de movimiento) y decide en cada llamada si **guiar, mentir o amenazar**. Su salida es un esquema fijo validado, no prosa libre.
 
-**Reto 4 · Videojuegos.** Juego 3D completo en el navegador, con inicio y final, generación de nivel por semilla, IA de enemigo con máquina de estados, audio posicional y pathfinding.
+**Reto 4 · Videojuegos.** Juego 3D completo en el navegador, con inicio y final, generación de nivel por semilla, IA de enemigo con máquina de estados, audio posicional, pathfinding, y una capa social persistente: notas entre jugadores y ranking.
 
 ---
 
 ## Arquitectura
 
 ```
-Navegador (Three.js + WebGL)  ──  servido por AWS Amplify Hosting
-   │  estado del nivel en JSON
+Navegador (Three.js + WebGL)  ──  servido por AWS Amplify Hosting (HTTPS)
+   │
    ▼
-API Gateway (HTTP API)  ──►  Lambda  ──►  Bedrock   guiar / mentir / amenazar
-                                │
-                                └──►  Polly     voz de radio, MP3 en base64
-   ▲
-   │  { intencion, linea, confianza, motor, audio }
-Navegador  ──►  reproduce la voz y escribe el subtítulo
+API Gateway · HTTP API senal-api  (límite: 10 peticiones/s, ráfaga 20)
+   │
+   ├── POST /         ──►  Lambda senal-copiloto  ──►  Bedrock  guiar / mentir / amenazar
+   │                                    │
+   │                                    └──►  Polly    voz de radio, MP3 en base64
+   │
+   └── /ranking, /notas  ──►  Lambda senal-comunidad  ──►  DynamoDB  senal-comunidad
 ```
 
 | Servicio            | Papel                                     | Recurso                                  |
 | ------------------- | ----------------------------------------- | ---------------------------------------- |
 | **Amplify Hosting** | Sirve el juego, HTTPS incluido            | `senal-reto-4`                           |
 | **API Gateway**     | Expone el endpoint público                | HTTP API `senal-api`                     |
-| **Lambda**          | Orquesta y aísla las credenciales         | `senal-copiloto` · Node 20 · arm64       |
+| **Lambda**          | Copiloto: orquesta Bedrock y Polly        | `senal-copiloto` · Node 20 · arm64       |
+| **Lambda**          | Comunidad: valida y guarda notas y ranking | `senal-comunidad` · Node 20 · arm64      |
+| **DynamoDB**        | Notas de los muertos y ranking            | tabla `senal-comunidad`, on-demand, TTL  |
 | **Bedrock**         | El cerebro del copiloto                   | `amazon.nova-lite-v1:0`                  |
 | **Polly**           | La voz                                    | `Miguel`, es-US, motor estándar, 8000 Hz |
-| **IAM**             | Permisos mínimos, sin llaves en el código | rol `senal-copiloto-rol`                 |
-| **CloudWatch**      | Logs de la función                        | `/aws/lambda/senal-copiloto`             |
+| **IAM**             | Permisos mínimos, sin llaves en el código | un rol por Lambda                        |
+| **CloudWatch**      | Logs de las funciones                     | `/aws/lambda/senal-*`                    |
 
 Región: **us-east-2 (Ohio)**.
 
@@ -100,9 +109,26 @@ El juego nunca se queda mudo:
 2. **Bedrock falla** → el Lambda genera la línea con un motor de reglas que usa el mismo estado, y **Polly le sigue poniendo voz**. El campo `motor` dice `reglas`.
 3. **El endpoint no responde o tarda más de 4 s** → copiloto local en el navegador, con la voz del sintetizador. El juego es jugable sin AWS.
 
+### La comunidad, en una tabla
+
+Una sola tabla DynamoDB con clave `pk` + `sk`, sin índices secundarios:
+
+| `pk`             | `sk`                                      | Qué guarda                       |
+| ---------------- | ----------------------------------------- | -------------------------------- |
+| `RANKING`        | `escapó # fusibles # (99999 − tiempo) # …` | una partida terminada            |
+| `NOTAS#<semilla>` | `marca de tiempo # …`                     | una nota, con su celda `x`, `z`  |
+
+- **El ranking sale de una sola consulta**, sin ordenar en el servidor. La clave ya va en orden: primero quien escapó, después quien juntó más fusibles, y en empate el más rápido.
+- **Cada nota queda ligada al mapa.** El mapa depende de una semilla y cambia en cada muerte, así que una celda solo significa lo mismo para quien juega con la misma semilla.
+- **Las notas caducan solas a los 30 días** gracias al TTL de DynamoDB. La tabla no crece sin límite.
+- **El servidor no se fía del cliente.** Valida el apodo, filtra enlaces e insultos, recorta las notas a 120 caracteres y rechaza puntajes imposibles (escapar sin los 8 fusibles, o juntarlos en menos de 90 s).
+- **Permisos mínimos.** El rol de la Lambda solo puede hacer `PutItem` y `Query` sobre esa tabla.
+
+Si la API no responde, el juego sigue: solo desaparecen las notas y la lista.
+
 ## Estado del despliegue
 
-La cadena **API Gateway → Lambda → Polly está desplegada y funcionando**.
+La cadena **API Gateway → Lambda → Polly está desplegada y funcionando**, igual que la comunidad (**Lambda → DynamoDB**).
 
 Bedrock está pendiente de la verificación de cuenta nueva de AWS: la cuenta devuelve `Operation not allowed` a nivel de plano de datos, incluso desde la consola. Hay un caso de soporte abierto. Mientras tanto el copiloto corre en el nivel 2 de la lista de arriba — miente igual, con voz de Polly. En cuanto AWS habilite la cuenta, el Lambda pasa a usar Bedrock solo, sin cambiar una línea.
 
@@ -135,7 +161,13 @@ bash backend/desplegar.sh
 
 Crea la Lambda y la HTTP API, y te imprime el endpoint para pegar en `js/config.js`.
 
-También hay un prompt listo para un agente de IA en [`backend/PROMPT-AGENT-TOOLKIT.md`](backend/PROMPT-AGENT-TOOLKIT.md).
+La comunidad (tabla, rol, Lambda y rutas) se despliega aparte, con un script que se puede repetir sin romper nada:
+
+```bash
+bash backend/desplegar-comunidad.sh
+```
+
+También hay prompts listos para un agente de IA: [`backend/PROMPT-AGENT-TOOLKIT.md`](backend/PROMPT-AGENT-TOOLKIT.md) para el copiloto y [`backend/PROMPT-AGENT-COMUNIDAD.md`](backend/PROMPT-AGENT-COMUNIDAD.md) para la comunidad.
 
 ---
 
@@ -154,6 +186,7 @@ senal/
 │   ├── player.js           Movimiento, colisiones, linterna, ruido por superficie
 │   ├── enemy.js            Máquina de estados y teletransporte
 │   ├── copilot.js          El copiloto y su motor de engaño
+│   ├── comunidad.js        Apodo, ranking y notas de los muertos
 │   ├── audio.js            31 muestras + síntesis de respaldo, audio posicional
 │   └── ui.js               HUD, radio, pantallas
 ├── assets/
@@ -162,15 +195,18 @@ senal/
 │   └── audio/              31 MP3: ambiente, entidad, pasos, gotas
 └── backend/
     ├── lambda-copilot.mjs  Bedrock + Polly + motor de respaldo
-    ├── iam-policy.json     Permisos mínimos
-    ├── desplegar.sh        Despliegue en un comando
+    ├── iam-policy.json     Permisos mínimos del copiloto
+    ├── desplegar.sh        Despliegue del copiloto
+    ├── lambda-comunidad.mjs Notas y ranking sobre DynamoDB
+    ├── iam-policy-comunidad.json  Solo PutItem y Query sobre la tabla
+    ├── desplegar-comunidad.sh     Despliegue de la comunidad (repetible)
     ├── DESPLIEGUE.md       Paso a paso manual
-    └── MARCAS-DE-MUERTE.md Especificación de DynamoDB (sin implementar)
+    └── MARCAS-DE-MUERTE.md Primera idea de la comunidad (reemplazada por las notas)
 ```
 
 ## El mundo
 
-El nivel se genera por **zonas**: salas y cuartos conectados con un árbol de expansión mínima más aristas extra, para que haya bucles y no un laberinto de pasillo único. La semilla está fija en `config.js`, así que **el mapa es siempre el mismo**: la demo es reproducible.
+El nivel se genera por **zonas**: salas y cuartos conectados con un árbol de expansión mínima más aristas extra, para que haya bucles y no un laberinto de pasillo único. La semilla base está fija en `config.js` y avanza una posición con cada muerte. Así, **todos los jugadores recorren la misma cueva en su primera vida, la misma en la segunda**, y así sucesivamente. Por eso las notas de otros jugadores caen en el sitio correcto, y por eso la demo es reproducible.
 
 La roca se deforma con ruido fBm de tres octavas y lleva oclusión ambiental falsa calculada desde la apertura de cada celda. Hay tres superficies — seca, agua y metal — y cada una cambia el sonido de tus pasos **y cuánto ruido haces**. El metal te delata.
 
@@ -189,9 +225,12 @@ Todo vive en `js/config.js`:
 | Partidas más cortas para la demo           | `GRID`, `TOTAL_FUSIBLES`           |
 | Que hable más seguido                      | `COPILOT_COOLDOWN`                 |
 | Otro mapa                                  | `SEED`                             |
+| Jugar sin notas ni ranking                 | `COMUNIDAD_ACTIVA: false`          |
 
 > Para grabar el video: baja `GRID` a 19 y `TOTAL_FUSIBLES` a 3. Una partida
 > completa entra en minuto y medio, y te queda tiempo para la arquitectura.
+> Hazlo solo en local: con otro tamaño de mapa las notas guardadas caen en otro
+> sitio, y el servidor exige 8 fusibles para dar por buena una huida.
 
 ## La capa de efectos
 
