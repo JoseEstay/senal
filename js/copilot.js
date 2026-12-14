@@ -337,13 +337,14 @@ export class Copilot {
   locutar(linea, intencion, audio, opts = {}) {
     const turno = (this._turno = (this._turno || 0) + 1);
     const fin = () => { if (this._turno === turno) this.hablando = false; };
+    const entidad = intencion === 'entidad';
     if (audio) {
       this.game.audio.speakFromUrl(audio, fin,
         (dur) => { if (this._turno === turno) this.game.ui.radio(linea, intencion, dur); },
-        { static: opts.static });
+        { static: opts.static, entidad });
     } else {
       this.game.ui.radio(linea, intencion);
-      this.game.audio.speak(linea, fin, opts.navegador || {});
+      this.game.audio.speak(linea, fin, { ...(opts.navegador || {}), entidad });
     }
   }
 
