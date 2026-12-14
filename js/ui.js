@@ -57,7 +57,7 @@ export class UI {
 
   setMode(online) {
     if (!this.el.mode) return;
-    this.el.mode.textContent = online ? 'COPILOTO: AWS BEDROCK' : 'COPILOTO: LOCAL';
+    this.el.mode.textContent = online ? 'COPILOTO: AWS · LAMBDA + POLLY' : 'COPILOTO: LOCAL';
     this.el.mode.style.color = online ? '#7fe3a0' : '#8a8a95';
   }
 
