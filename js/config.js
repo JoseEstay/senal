@@ -21,7 +21,7 @@ export const CONFIG = {
 
   // --- Jugador ---
   SPEED_WALK: 2.6,
-  SPEED_RUN: 5.0,
+  SPEED_RUN: 5.4,         // igual que CAZA_SPEED: en recta, la cacería no te gana
   PLAYER_RADIUS: 0.42,
   EYE_HEIGHT: 1.65,
   MOUSE_SENS: 0.0022,
@@ -87,8 +87,8 @@ export const CONFIG = {
   TP_RADIO_CADA_MAX: 12,
 
   // --- La cacería (el tercer encuentro) ---
-  CAZA_SPEED: 5.4,         // SPEED_RUN es 5.0: corriendo pierdes 0,4 m/s por segundo.
-                           // Escapas en recta un rato; cada giro se lo regalas.
+  CAZA_SPEED: 5.4,         // igual que SPEED_RUN: en recta van parejos;
+                           // cada giro o choque contra la roca se lo regalas.
   CAZA_HABLA_MIN: 4,       // cada cuánto te habla mientras te persigue
   CAZA_HABLA_MAX: 7.5,
 

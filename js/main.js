@@ -126,10 +126,25 @@ class Game {
     for (const [, notas] of porCelda) {
       const w = cellToWorld(notas[0].x, notas[0].z);
       const marca = this._marcaNota(notas.length);
-      marca.position.set(w.x, 0.04, w.z);
+      this._apoyarEnSuelo(marca, w.x, w.z);
       this.scene.add(marca);
       this.notas.push({ pos: w, notas, marca, leida: false });
     }
+  }
+
+  /** El suelo de la cueva se hunde con el relieve: un rayo hacia abajo encuentra
+   *  la roca real y la marca se apoya ahí, inclinada como la pendiente. */
+  _apoyarEnSuelo(marca, x, z) {
+    const ray = this._rayoSuelo || (this._rayoSuelo = new THREE.Raycaster());
+    ray.set(new THREE.Vector3(x, 1.2, z), new THREE.Vector3(0, -1, 0));
+    ray.far = 3;
+    const hit = this.mundo ? ray.intersectObject(this.mundo, true)
+      .find((h) => h.point.y < 0.6 && h.face) : null;
+    if (!hit) { marca.position.set(x, 0.04, z); return; }
+    const n = hit.face.normal.clone().transformDirection(hit.object.matrixWorld);
+    if (n.y < 0) n.negate();
+    marca.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), n);
+    marca.position.set(x, hit.point.y + 0.03, z);
   }
 
   /** Mancha oscura en el suelo. Sin luces: con 40 marcas, las luces hunden los FPS. */
@@ -271,7 +286,8 @@ class Game {
     this.scene.background = new THREE.Color(0x000000);
     this.scene.fog = new THREE.FogExp2(0x000000, CONFIG.FOG);
     this.scene.add(new THREE.AmbientLight(0x404058, CONFIG.AMBIENT));
-    this.scene.add(buildWorldMeshes(this.grid, this.semilla, this.sup));
+    this.mundo = buildWorldMeshes(this.grid, this.semilla, this.sup);
+    this.scene.add(this.mundo);
     this.scene.add(this.camera);
 
     // Con cueva generada, (1,1) puede ser roca: buscamos la libre más cercana
