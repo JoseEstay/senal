@@ -38,7 +38,7 @@ El jugador no sabe que son tres. Solo aprende que esa calma significa algo.
 
 ### Las dos voces
 
-Cuando te tiene delante, **secuestra tu radio**. Otra voz, más grave y más lenta, el canal deja de identificarse, y lo que dice sale del estado real de la partida: cuántas veces moriste, cuántos fusibles llevas, cuánta batería te queda, si estás dando vueltas, si ya pasaste por ahí.
+Cuando te tiene delante, **secuestra tu radio**. Otra voz, grabada e inhumana, el canal deja de identificarse, y lo que dice sale del estado real de la partida: cuántas veces moriste, cuántos fusibles llevas, cuánta batería te queda, si estás dando vueltas, si ya pasaste por ahí.
 
 Ahí está el nudo: dos voces en el mismo canal, una que miente para perderte y otra que dice la verdad para aterrarte.
 
@@ -91,7 +91,12 @@ Región: **us-east-2 (Ohio)**.
 
 En us-east-2 no hay voces neurales en español: solo el motor estándar. Para que no suene a robot, el Lambda pide el audio a **22050 Hz** (a 8000 Hz sonaba a teléfono) y le pasa el texto en **SSML**: respiraciones suaves entre frases (`auto-breaths`), voz suave (`phonation="soft"`), velocidad casi normal y una pausa breve tras cada frase. Las líneas tienen entre 15 y 35 palabras, y el copiloto interviene cada 9 s como mínimo (`COPILOT_COOLDOWN`).
 
-**Todo lo que sale en la radio lo dice Miguel, palabra por palabra.** Además de las líneas del copiloto, el Lambda tiene un modo voz (`{ "texto": "...", "estilo": "radio" | "entidad" }`) que solo pasa el texto por Polly. El juego lo usa para los avisos (fusible, batería, muerte) y para la entidad, que habla con la misma voz más grave y lenta. El subtítulo aparece cuando empieza el audio y se escribe al ritmo de su duración real, así que lo que lees es lo que oyes. Si Polly no responde, la misma línea la dice la voz del navegador.
+**Dos voces, dos caminos:**
+
+- **La radio (copiloto) habla siempre con Polly, voz Miguel.** El Lambda elige la línea (con Bedrock o, hoy, con el motor de reglas) y Polly la convierte en audio. También tiene un modo voz (`{ "texto": "...", "estilo": "radio" | "entidad" }`) que solo pasa el texto por Polly; el juego lo usa para los avisos (fusible, batería, muerte).
+- **La entidad habla con grabaciones locales**, sin llamar a AWS: 33 frases grabadas y procesadas en [`assets/audio/entidad/`](assets/audio/entidad/VOCES.md). El juego elige el clip según el estado de la partida y lo reproduce en 3D desde la posición de la criatura, mientras baja el resto del sonido. Polly en esta región solo ofrece voces estándar y yo quería una voz inhumana. Si falta un clip (hoy, «Ya no me voy a ir.»), esa frase la dice Polly en modo entidad.
+
+El subtítulo aparece cuando empieza el audio y se escribe al ritmo de su duración real, así que lo que lees es lo que oyes. Si Polly no responde, la misma línea la dice la voz del navegador.
 
 ### Por qué la salida es estructurada
 
@@ -260,7 +265,7 @@ El JS solo hace tres cosas: `ui.setGaze(p)`, `ui.shake()` y `ui.flash()`. El res
 
 ## Audio
 
-31 muestras en `assets/audio/`, normalizadas a −3 dBFS y con bucles sin costura. La entidad suena por un `PannerNode` con HRTF, así que la oyes **dónde está**, no solo que está. Si una muestra falta, hay síntesis procedural de respaldo para cada sonido.
+31 muestras de ambiente y efectos en `assets/audio/`, normalizadas a −3 dBFS y con bucles sin costura, más 33 frases grabadas de la entidad en `assets/audio/entidad/`. La entidad suena por un `PannerNode` con HRTF, así que la oyes **dónde está**, no solo que está. Si una muestra falta, hay síntesis procedural de respaldo para cada sonido.
 
 La atribución de los originales está en [`CREDITOS.md`](CREDITOS.md).
 
